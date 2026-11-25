@@ -1,0 +1,18 @@
+building_id,building_name,x,y,width,height
+MAIN-ENT,Main Entrance,862,285,162,80
+BLDG-ENGR,Engineering Building,1262,550,105,159
+BLDG-A,Building A,466,497,358,79
+BLDG-B,Building B,864,988,159,79
+BLDG-EDUC,Education Building,1089,988,159,79
+BLDG-BUS,Business Building,1341,763,79,184
+AQUA,Aquarium Building,665,868,159,79
+GYM,Gymnasium Building,970,802,344,145
+ZONTA,Zonta,665,749,159,79
+KIOSK,Kiosk,572,630,252,79
+ENGR-G,Engineering Grounds,1063,550,172,159
+DORM,Dormitory,1063,431,159,79
+CHAP,Chapel,1063,338,159,79
+CAN,Canteen,466,338,159,79
+GH,Guard House,665,338,159,79
+MNT,Maintenance,665,988,159,79
+KIOSK-CR,CR Kiosk Area,466,630,66,79

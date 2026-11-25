@@ -1,10 +1,55 @@
 <?xml version="1.0" encoding="UTF-8"?>
 
+<?import javafx.geometry.Insets?>
+<?import javafx.scene.control.Button?>
 <?import javafx.scene.control.Label?>
+<?import javafx.scene.control.MenuButton?>
+<?import javafx.scene.control.MenuItem?>
+<?import javafx.scene.layout.BorderPane?>
+<?import javafx.scene.layout.Region?>
+<?import javafx.scene.layout.StackPane?>
 <?import javafx.scene.layout.VBox?>
 
-<VBox xmlns="http://javafx.com/javafx"
-      xmlns:fx="http://javafx.com/fxml"
-      alignment="CENTER" spacing="10">
-    <Label text="Smart Campus Navigation"/>
-</VBox>
+<BorderPane prefHeight="768.0" prefWidth="1366.0" xmlns="http://javafx.com/javafx/26" xmlns:fx="http://javafx.com/fxml/1" fx:controller="com.dion.SmartCampusNavigation.MainController">
+
+   <!-- LEFT: sidebar -->
+   <left>
+      <VBox fx:id="sidebar" alignment="TOP_CENTER" maxWidth="-Infinity" minWidth="220.0" prefWidth="220.0" spacing="10.0" styleClass="sidebar">
+         <padding>
+            <Insets bottom="16.0" left="12.0" right="12.0" top="16.0" />
+         </padding>
+         <children>
+            <Button fx:id="btnDashboard" maxWidth="1.7976931348623157E308" mnemonicParsing="false" prefHeight="40.0" styleClass="nav-button" text="Dashboard" />
+            <MenuButton fx:id="menuAlgorithm" maxWidth="1.7976931348623157E308" mnemonicParsing="false" prefHeight="40.0" styleClass="nav-menu" text="Algorithm">
+               <items>
+                  <MenuItem fx:id="itemDijkstra" mnemonicParsing="false" text="Dijkstra's Algorithm" />
+                  <MenuItem fx:id="itemAStar" mnemonicParsing="false" text="A* (coming soon)" />
+               </items>
+            </MenuButton>
+            <Button fx:id="btnHelp" maxWidth="1.7976931348623157E308" mnemonicParsing="false" prefHeight="40.0" styleClass="nav-button" text="Help" />
+            <Region VBox.vgrow="ALWAYS" />
+            <Button fx:id="btnSettings" maxWidth="1.7976931348623157E308" mnemonicParsing="false" prefHeight="40.0" styleClass="nav-button" text="Settings" />
+         </children>
+      </VBox>
+   </left>
+
+   <!-- CENTER: map goes here (added from MainController.initialize) -->
+   <center>
+      <StackPane fx:id="mapContainer">
+         <children>
+            <!-- floating info panel, pinned bottom-left over the map -->
+            <VBox fx:id="infoPanel" maxHeight="-Infinity" maxWidth="-Infinity" prefWidth="220.0" spacing="6.0" styleClass="info-panel" StackPane.alignment="BOTTOM_LEFT">
+               <StackPane.margin>
+                  <Insets bottom="16.0" left="16.0" />
+               </StackPane.margin>
+               <children>
+                  <Label fx:id="lblCurrent" maxWidth="1.7976931348623157E308" styleClass="info-row" text="Current Location: -" />
+                  <Label fx:id="lblDestination" maxWidth="1.7976931348623157E308" styleClass="info-row" text="Destination: -" />
+                  <Label fx:id="lblDistance" maxWidth="1.7976931348623157E308" styleClass="info-row" text="Distance: -" />
+               </children>
+            </VBox>
+         </children>
+      </StackPane>
+   </center>
+
+</BorderPane>

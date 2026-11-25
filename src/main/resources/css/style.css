@@ -1,0 +1,33 @@
+.parent{
+    -fx-background-color: white;
+    -fx-background-color: #3d8bff80;   
+}
+.sidebar {
+    -fx-background-color: white;
+}
+
+.nav-button {
+    -fx-backround-color: transparent;
+    -fx-text-fill: -app-text;
+    -fx-alignment: center-left;      
+    -fx-background-radius: 4;
+    -fx-focus-color: transparent;
+    -fx-faint-focus-color: transparent;
+}
+
+.nav-button:hover {
+    -fx-background-color: -app-hover;
+    -fx-text-fill: white;
+}
+
+.nav-button:pressed {
+    -fx-background-color: derive(-app-hover, -15%);
+}
+.nav-button.active {
+    -fx-background-color: -app-primary;
+    -fx-text-fill: white;
+}
+
+.mapContainer {
+
+}
