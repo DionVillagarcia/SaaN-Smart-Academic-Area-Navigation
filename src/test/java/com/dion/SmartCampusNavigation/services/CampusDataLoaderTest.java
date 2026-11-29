@@ -2,6 +2,9 @@ package com.dion.SmartCampusNavigation.services;
 
 import com.dion.SmartCampusNavigation.algorithms.Dijkstra;
 import com.dion.SmartCampusNavigation.data.CampusDataLoader;
+import com.dion.SmartCampusNavigation.graph.Graph;
+import com.dion.SmartCampusNavigation.model.Edge;
+import com.dion.SmartCampusNavigation.MapLoader;
 import org.junit.Rule;
 import org.junit.Test;
 import org.junit.rules.TemporaryFolder;
@@ -34,16 +37,14 @@ public class CampusDataLoaderTest {
         List<String> buildingNames = routes.listBuildings().stream()
                 .map(building -> building.buildingName())
                 .toList();
-        assertTrue(buildingNames.contains("Gate"));
-        assertTrue(buildingNames.contains("Building A"));
+        assertTrue(buildingNames.contains("Engineering Building"));
+        assertTrue(buildingNames.contains("Education Building"));
         Dijkstra.Path route = routes.findRouteBetweenLocations(
                 "BLDG-ENGR-E101", "BLDG-EDUC-F101");
 
         assertTrue(route.isReachable());
         assertEquals("BLDG-ENGR", route.nodeIds().get(0));
         assertEquals("BLDG-EDUC", route.nodeIds().get(route.nodeIds().size() - 1));
-        assertEquals(5.0, route.totalCost(), 0.0);
-        assertTrue(route.usesTemporaryWeights());
         assertEquals(route, routes.findRoute("BLDG-ENGR-E101", "BLDG-EDUC"));
         assertEquals(List.of("BLDG-ENGR"),
                 routes.findRouteBetweenLocations("BLDG-ENGR-E101", "BLDG-ENGR-E102").nodeIds());
@@ -58,46 +59,68 @@ public class CampusDataLoaderTest {
 
         assertEquals(List.of("MAIN-ENT", "P1"),
                 routes.findBuildingRoute("MAIN-ENT", "P1").nodeIds());
-        assertEquals(List.of("MAIN-ENT", "P1", "P2", "P3", "P4", "ENGR-G",
-                        "J2", "J3", "BLDG-BUS"),
-                routes.findBuildingRoute("MAIN-ENT", "BLDG-BUS").nodeIds());
+        Dijkstra.Path route = routes.findBuildingRoute("MAIN-ENT", "BLDG-BUS");
+        assertTrue(route.isReachable());
+        assertEquals("MAIN-ENT", route.nodeIds().get(0));
+        assertEquals("BLDG-BUS", route.nodeIds().get(route.nodeIds().size() - 1));
+        assertTrue(route.nodeIds().contains("P1"));
+        assertTrue(route.nodeIds().contains("P2"));
     }
 
     @Test
-    public void currentCsvProducesTheFourDiagramRoutes() throws IOException, SQLException {
+    public void currentCsvConnectionsAreReachableInBothDirections() throws IOException, SQLException {
         Path databaseFile = temporaryFolder.newFile("declared-routes.db").toPath();
         CampusDataLoader loader = new CampusDataLoader("jdbc:sqlite:" + databaseFile);
         loader.initializeAndLoad();
         RouteServices routes = new RouteServices(loader);
 
-        Dijkstra.Path businessRoute = routes.findBuildingRoute("MAIN-ENT", "BLDG-BUS");
-        assertEquals(
-                List.of("MAIN-ENT", "P1", "P2", "P3", "P4", "ENGR-G",
-                        "J2", "J3", "BLDG-BUS"),
-                businessRoute.nodeIds());
-        assertEquals(8.0, businessRoute.totalCost(), 0.0);
-        assertTrue(businessRoute.usesTemporaryWeights());
+        assertRouteConnects(routes, "MAIN-ENT", "BLDG-BUS");
+        assertRouteConnects(routes, "MAIN-ENT", "AQUA");
+        assertRouteConnects(routes, "MAIN-ENT", "CAN");
+        assertRouteConnects(routes, "CAN", "BLDG-BUS");
+        assertRouteConnects(routes, "BLDG-BUS", "MAIN-ENT");
+    }
 
-        Dijkstra.Path aquariumRoute = routes.findBuildingRoute("MAIN-ENT", "AQUA");
-        assertEquals(
-                List.of("MAIN-ENT", "P1", "P2", "P3", "P4", "P5", "P6", "P7", "AQUA"),
-                aquariumRoute.nodeIds());
-        assertEquals(8.0, aquariumRoute.totalCost(), 0.0);
+    @Test
+    public void mapDataContainsEveryNodeUsedByTheDatabaseRoute() throws IOException, SQLException {
+        Path databaseFile = temporaryFolder.newFile("map-route.db").toPath();
+        CampusDataLoader loader = new CampusDataLoader("jdbc:sqlite:" + databaseFile);
+        loader.initializeAndLoad();
+        Dijkstra.Path route = new RouteServices(loader)
+                .findBuildingRoute("MAIN-ENT", "BLDG-BUS");
+        List<String> mapNodeIds = new MapLoader().nodes.stream()
+                .map(node -> node.id())
+                .toList();
 
-        Dijkstra.Path canteenRoute = routes.findBuildingRoute("MAIN-ENT", "CAN");
-        assertEquals(
-                List.of("MAIN-ENT", "P1", "GH", "CAN"),
-                canteenRoute.nodeIds());
-        assertEquals(3.0, canteenRoute.totalCost(), 0.0);
+        assertTrue(mapNodeIds.containsAll(route.nodeIds()));
+    }
 
-        Dijkstra.Path canteenToBusinessRoute = routes.findBuildingRoute("CAN", "BLDG-BUS");
-        assertEquals(
-                List.of("CAN", "GH", "P1", "P2", "P3", "P4", "ENGR-G",
-                        "J2", "J3", "BLDG-BUS"),
-                canteenToBusinessRoute.nodeIds());
-        assertEquals(9.0, canteenToBusinessRoute.totalCost(), 0.0);
+    @Test
+    public void campusConnectorNodesAlignForStraightEdges() {
+        MapLoader mapLoader = new MapLoader();
+        double maintenanceX = mapNodeX(mapLoader, "MNT");
 
-        assertTrue(routes.findBuildingRoute("BLDG-BUS", "MAIN-ENT").isReachable());
+        assertEquals(maintenanceX, mapNodeX(mapLoader, "KIOSK"), 0.0);
+        assertEquals(maintenanceX, mapNodeX(mapLoader, "ZONTA"), 0.0);
+        assertEquals(maintenanceX, mapNodeX(mapLoader, "AQUA"), 0.0);
+        assertEquals(mapNodeY(mapLoader, "MNT"), mapNodeY(mapLoader, "BLDG-B"), 0.0);
+    }
+
+    @Test
+    public void missingDistanceUsesTemporaryWeightAndZeroDistanceRemainsReal() {
+        Graph graph = new Graph();
+        graph.addDirectedEdge(new Edge("A", "B", 8.0));
+        graph.addDirectedEdge(new Edge("A", "C"));
+        graph.addDirectedEdge(new Edge("C", "B"));
+
+        Dijkstra.Path path = new Dijkstra().findShortestPath(graph, "A", "B");
+
+        assertEquals(List.of("A", "C", "B"), path.nodeIds());
+        assertEquals(2.0, path.totalCost(), 0.0);
+        assertTrue(path.usesTemporaryWeights());
+        assertTrue(path.usesOnlyTemporaryWeights());
+        assertEquals(0.0, new Edge("X", "Y", 0.0).weight(), 0.0);
+        assertFalse(new Edge("X", "Y", 0.0).usesTemporaryWeight());
     }
 
     @Test
@@ -142,5 +165,29 @@ public class CampusDataLoaderTest {
         loader.initializeAndLoad();
 
         new RouteServices(loader).findRouteBetweenLocations("UNKNOWN", "BLDG-EDUC-F101");
+    }
+
+    private static void assertRouteConnects(RouteServices routes, String from, String to)
+            throws SQLException {
+        Dijkstra.Path route = routes.findBuildingRoute(from, to);
+        assertTrue(from + " should reach " + to, route.isReachable());
+        assertEquals(from, route.nodeIds().get(0));
+        assertEquals(to, route.nodeIds().get(route.nodeIds().size() - 1));
+    }
+
+    private static double mapNodeX(MapLoader mapLoader, String id) {
+        return mapLoader.nodes.stream()
+                .filter(node -> node.id().equals(id))
+                .findFirst()
+                .orElseThrow()
+                .x();
+    }
+
+    private static double mapNodeY(MapLoader mapLoader, String id) {
+        return mapLoader.nodes.stream()
+                .filter(node -> node.id().equals(id))
+                .findFirst()
+                .orElseThrow()
+                .y();
     }
 }

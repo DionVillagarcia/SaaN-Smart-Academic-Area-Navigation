@@ -145,15 +145,18 @@ public final class CampusDataLoader {
                      INSERT INTO pathways (from_node_id, to_node_id, distance)
                      VALUES (?, ?, ?)
                      """)) {
-            Map<String, Integer> columns = csv.readHeader("from_node_id", "to_node_id");
+            Map<String, Integer> columns = csv.readHeader();
+            String fromColumn = csv.requiredColumn(columns, "from_node_id", "from");
+            String toColumn = csv.requiredColumn(columns, "to_node_id", "to");
+            String distanceColumn = csv.optionalColumn(columns, "distance", "distance_m");
             List<String> row;
             while ((row = csv.readRow()) != null) {
                 Edge edge;
                 try {
                     edge = new Edge(
-                            csv.value(row, columns, "from_node_id"),
-                            csv.value(row, columns, "to_node_id"),
-                            csv.optionalDouble(row, columns, "distance"));
+                            csv.value(row, columns, fromColumn),
+                            csv.value(row, columns, toColumn),
+                            csv.optionalDouble(row, columns, distanceColumn));
                 } catch (IllegalArgumentException exception) {
                     throw csv.formatError(exception.getMessage());
                 }
@@ -254,7 +257,7 @@ public final class CampusDataLoader {
             if (header == null) {
                 throw formatError("missing header");
             }
-            List<String> fields = parseRecord(header);
+            List<String> fields = parseRecord(header.replace("\uFEFF", ""));
             Map<String, Integer> columns = new HashMap<>();
             for (int index = 0; index < fields.size(); index++) {
                 columns.put(fields.get(index).trim(), index);
@@ -265,6 +268,24 @@ public final class CampusDataLoader {
                 }
             }
             return columns;
+        }
+
+        private String requiredColumn(Map<String, Integer> columns, String... names)
+                throws IOException {
+            String column = optionalColumn(columns, names);
+            if (column == null) {
+                throw formatError("missing required column: " + String.join(" or ", names));
+            }
+            return column;
+        }
+
+        private String optionalColumn(Map<String, Integer> columns, String... names) {
+            for (String name : names) {
+                if (columns.containsKey(name)) {
+                    return name;
+                }
+            }
+            return null;
         }
 
         private List<String> readRow() throws IOException {

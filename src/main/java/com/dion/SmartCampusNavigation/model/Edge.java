@@ -3,6 +3,8 @@ package com.dion.SmartCampusNavigation.model;
 import java.util.Locale;
 
 public record Edge(String fromNodeId, String toNodeId, Double distance, RoadType roadType) {
+    public static final double TEMPORARY_WEIGHT = 1.0;
+
     public enum RoadType {
         ROAD,
         PATHWAY,
@@ -39,5 +41,13 @@ public record Edge(String fromNodeId, String toNodeId, Double distance, RoadType
         if (roadType == null) {
             throw new IllegalArgumentException("Road type cannot be null");
         }
+    }
+
+    public double weight() {
+        return distance == null ? TEMPORARY_WEIGHT : distance;
+    }
+
+    public boolean usesTemporaryWeight() {
+        return distance == null;
     }
 }

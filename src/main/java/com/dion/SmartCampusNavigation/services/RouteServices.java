@@ -59,10 +59,16 @@ public final class RouteServices {
                 while (resultSet.next()) {
                     double storedDistance = resultSet.getDouble("distance");
                     Double distance = resultSet.wasNull() ? null : storedDistance;
-                    graph.addDirectedEdge(new Edge(
+                    Edge edge = new Edge(
                             resultSet.getString("from_node_id"),
                             resultSet.getString("to_node_id"),
-                            distance));
+                            distance);
+                    graph.addDirectedEdge(edge);
+                    graph.addDirectedEdge(new Edge(
+                            edge.toNodeId(),
+                            edge.fromNodeId(),
+                            edge.distance(),
+                            edge.roadType()));
                 }
             }
         }

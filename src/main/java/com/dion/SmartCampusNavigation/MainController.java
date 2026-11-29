@@ -62,12 +62,24 @@ public class MainController {
             setText(lblDistance, "Distance: no route found");
             return;
         }
+        setText(lblDistance, "Distance: " + Math.round(routeMeters(path)) + " m");
+    }
+
+    /** Display only: adds up the pathways.csv weights (meters) along the route the router returned. */
+    private double routeMeters(List<MapNode> path) {
         double total = 0;
         for (int i = 1; i < path.size(); i++) {
-            total += Math.hypot(path.get(i).x() - path.get(i - 1).x(),
-                                path.get(i).y() - path.get(i - 1).y());
+            String a = path.get(i - 1).id();
+            String b = path.get(i).id();
+            for (Road r : data.roads) {
+                if ((r.from().id().equals(a) && r.to().id().equals(b))
+                        || (r.from().id().equals(b) && r.to().id().equals(a))) {
+                    total += r.distance();
+                    break;
+                }
+            }
         }
-        setText(lblDistance, "Distance: " + Math.round(total) + " units");
+        return total;
     }
 
     // =====================================================================

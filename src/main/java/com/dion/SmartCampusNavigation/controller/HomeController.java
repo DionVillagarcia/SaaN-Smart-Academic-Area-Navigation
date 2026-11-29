@@ -1,4 +1,4 @@
-package com.dion.SmartCampusNavigation;
+package com.dion.SmartCampusNavigation.controller;
 
 import java.io.IOException;
 
@@ -9,11 +9,9 @@ import javafx.scene.Node;
 import javafx.scene.Parent;
 
 public class HomeController {
-
     @FXML
     private void onNavigate(ActionEvent event) throws IOException {
-        FXMLLoader loader = new FXMLLoader(getClass().getResource("/fxml/dashboard.fxml"));
-        Parent dashboard = loader.load();
+        Parent dashboard = FXMLLoader.load(getClass().getResource("/fxml/dashboard.fxml"));
         ((Node) event.getSource()).getScene().setRoot(dashboard);
     }
 }

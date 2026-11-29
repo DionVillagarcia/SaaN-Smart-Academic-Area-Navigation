@@ -298,23 +298,31 @@ public class MapCanvas extends Canvas {
     }
 
     private void drawRoads(GraphicsContext gc, Color color, double width) {
-        gc.setStroke(color);
-        gc.setLineWidth(width);
-        for (Road r : roads) {
-            gc.strokeLine(toScreenX(r.from().x()), toScreenY(r.from().y()),
-                          toScreenX(r.to().x()), toScreenY(r.to().y()));
+    gc.setStroke(color);
+    gc.setLineWidth(width);
+    for (Road r : roads) {
+    List<double[]> p = r.points(buildings);
+        for (int i = 1; i < p.size(); i++) {
+            gc.strokeLine(toScreenX(p.get(i - 1)[0]), toScreenY(p.get(i - 1)[1]),
+                        toScreenX(p.get(i)[0]),     toScreenY(p.get(i)[1]));
         }
     }
+}
 
     private void drawRoute(GraphicsContext gc, double roadWidth) {
         if (route.size() < 2) {
             return;
         }
-        double[] xs = new double[route.size()];
-        double[] ys = new double[route.size()];
-        for (int i = 0; i < route.size(); i++) {
-            xs[i] = toScreenX(route.get(i).x());
-            ys[i] = toScreenY(route.get(i).y());
+        List<double[]> pts = new ArrayList<>();
+        for (int i = 1; i < route.size(); i++) {
+            List<double[]> seg = Road.shapePoints(route.get(i - 1), route.get(i), buildings);
+            pts.addAll(i == 1 ? seg : seg.subList(1, seg.size()));
+        }
+        double[] xs = new double[pts.size()];
+        double[] ys = new double[pts.size()];
+        for (int i = 0; i < pts.size(); i++) {
+            xs[i] = toScreenX(pts.get(i)[0]);
+            ys[i] = toScreenY(pts.get(i)[1]);
         }
         gc.setStroke(ROUTE_OUTLINE);
         gc.setLineWidth(roadWidth + 4);

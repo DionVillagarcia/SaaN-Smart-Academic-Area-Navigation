@@ -1,18 +1,17 @@
-building_id,building_name
-MAIN-ENT,Gate
-BLDG-ENGR,Engineering Building
-BLDG-A,Building A
-BLDG-B,Building B
-BLDG-EDUC,Education Building
-BLDG-BUS,Business Building
-AQUA,Aquarium Building
-GYM,Gymnasium Building
-ZONTA,Zonta
-KIOSK,Kiosk
-ENGR-G,Engineering Grounds
-DORM,Dormitory
-CHAP,Chapel
-CAN,Canteen
-GH,Guard House
-MNT,Maintenance
-KIOSK-CR,CR Kiosk Area
+building_id,building_name,x,y,width,height,node_x,node_y
+CAN,Canteen,61,32,149,74,,
+GH,Guard House,248,32,150,74,,
+CHAP,Chapel,623,32,150,74,,
+DORM,Dormitory,623,120,150,74,,
+BLDG-A,Building A,61,181,337,75,,
+KIOSK-CR,CR Kiosk Area,61,256,62,75,,
+KIOSK,Kiosk,123,256,275,75,370,294
+ENGR-G,Engineering Grounds,623,231,195,150,,
+BLDG-ENGR,Engineering Building,811,231,100,150,,
+ZONTA,Zonta,248,394,150,54,370,420
+AQUA,Aquarium Building,248,506,150,100,370,537
+MNT,Maintenance,329,654,98,63,370,680
+BLDG-B,Building B,436,631,150,87,511,680
+GYM,Gymnasium Building,536,469,325,137,,
+BLDG-BUS,Business Building,899,431,62,175,930,510
+BLDG-EDUC,Education Building,623,656,225,62,,
