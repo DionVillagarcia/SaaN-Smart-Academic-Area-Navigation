@@ -12,6 +12,10 @@ public class DFS {
     private static final Map<String, String> roomToBuilding = new HashMap<>();
     private static final Set<String> buildings = new HashSet<>();
 
+    // Nodes a route may NOT travel through (pass_through = false in nodes.csv).
+    // A route can still start or end at them (e.g. a building), just not cross them.
+    private static final Set<String> noPassThrough = new HashSet<>();
+
     // Names, so users can type "Engineering Building" instead of "BLDG-ENGR"
     private static final Map<String, String> buildingNames = new LinkedHashMap<>(); // building ID -> name
     private static final Map<String, String> roomNames = new LinkedHashMap<>();     // location ID -> name
@@ -23,6 +27,7 @@ public class DFS {
 
             loadBuildings();
             loadLocations();
+            loadNodes();
             loadPathways();
 
             Scanner scanner = new Scanner(System.in);
@@ -100,19 +105,54 @@ public class DFS {
 
         while ((line = br.readLine()) != null) {
 
+            // columns: from, to, distance_m, road_type
+            // DFS only needs "from" and "to"; distance_m and road_type are ignored.
             String[] parts = line.split(",");
 
             if (parts.length < 2) {
                 continue;
             }
 
-            String from = parts[0].trim();
-            String to = parts[1].trim();
+            String from = parts[0].trim().toUpperCase();
+            String to = parts[1].trim().toUpperCase();
 
-            graph.computeIfAbsent(
-                    from,
-                    k -> new ArrayList<>()
-            ).add(to);
+            // each pathway is listed once in the CSV, so add it in both directions
+            addEdge(from, to);
+            addEdge(to, from);
+        }
+
+        br.close();
+    }
+
+    private static void addEdge(String from, String to) {
+
+        List<String> neighbors = graph.computeIfAbsent(from, k -> new ArrayList<>());
+
+        if (!neighbors.contains(to)) {
+            neighbors.add(to);
+        }
+    }
+
+    private static void loadNodes() throws IOException {
+
+        BufferedReader br = getReader("nodes.csv");
+
+        br.readLine(); // skip header
+
+        String line;
+
+        while ((line = br.readLine()) != null) {
+
+            // columns: node_id, node_name, pass_through
+            String[] parts = line.split(",");
+
+            if (parts.length < 3) {
+                continue;
+            }
+
+            if (parts[2].trim().equalsIgnoreCase("false")) {
+                noPassThrough.add(parts[0].trim().toUpperCase());
+            }
         }
 
         br.close();
@@ -321,6 +361,12 @@ public class DFS {
 
             if (current.equals(destination)) {
                 break;
+            }
+
+            // do not route THROUGH nodes marked pass_through = false
+            // (the start node is the only exception: you can leave from it)
+            if (!current.equals(start) && noPassThrough.contains(current)) {
+                continue;
             }
 
             for (String neighbor :
