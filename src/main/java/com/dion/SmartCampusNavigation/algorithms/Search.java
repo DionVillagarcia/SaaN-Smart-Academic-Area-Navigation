@@ -4,8 +4,6 @@ package com.dion.SmartCampusNavigation.algorithms;
 import java.io.BufferedReader;
 import java.io.FileReader;
 import java.io.IOException;
-import java.io.InputStream;
-import java.io.InputStreamReader;
 import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.List;
@@ -44,7 +42,7 @@ public class Search {
             String input = scanner.nextLine().trim();
 
             if (!nodeExists(input)) {
-                System.out.println("\nNode does not exist.");
+                System.out.println("\nLocation does not exist.");
                 return;
             }
 
@@ -155,9 +153,9 @@ public class Search {
         // Check if input is a building
         if (buildings.containsKey(search)) {
 
-            System.out.println("\nNode Found!");
-            System.out.println("Building ID: " + search);
+            System.out.println("\nLocation Found!");
             System.out.println("Building Name: " + buildings.get(search));
+            System.out.println("Building ID: " + search);
 
             return;
         }
@@ -167,9 +165,9 @@ public class Search {
 
             if (entry.getValue().toUpperCase().equals(search)) {
 
-                System.out.println("\nNode Found!");
-                System.out.println("Building ID: " + entry.getKey());
+                System.out.println("\nLocation Found!");
                 System.out.println("Building Name: " + entry.getValue());
+                System.out.println("Building ID: " + entry.getKey());
 
                 return;
             }
@@ -186,14 +184,8 @@ public class Search {
 
                 found = true;
 
-                System.out.println("\nNode Found!");
+                System.out.println("\nLocation Found!");
                 System.out.println("-------------------------");
-
-                System.out.println("Location ID: " + loc.locationId);
-                System.out.println("Room: " + loc.room);
-                System.out.println("Location Name: " + loc.locationName);
-
-                System.out.println("Building ID: " + loc.buildingId);
 
                 System.out.println("Building Name: "
                         + buildings.getOrDefault(
@@ -202,11 +194,18 @@ public class Search {
                         ));
 
                 System.out.println("Floor: " + loc.floor);
+
+                System.out.println("Room: " + loc.room);
+                System.out.println("Location Name: " + loc.locationName);
+
+                System.out.println("Building ID: " + loc.buildingId);
+                System.out.println("Location ID: " + loc.locationId);
+
             }
         }
 
         if (!found) {
-            System.out.println("Node not found.");
+            System.out.println("Location not found.");
         }
     }
 

@@ -24,7 +24,7 @@ P2,P3,25,pathway
 P3,KIOSK,2,both
 P3,R4,5,both
 KIOSK,KIOSK-CR,0,both
-KIOSK,ZONTA,17,both
+KIOSK,ZONTA,17z,both
 ZONTA,AQUA,35,both
 AQUA,MNT,5,both
 MNT,BLDG-B,3,both
