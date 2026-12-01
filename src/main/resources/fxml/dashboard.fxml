@@ -63,9 +63,9 @@
                   <Label fx:id="connectionStatus" styleClass="connection-label" wrapText="true" />
                   <Label text="Choose a current location and destination, or click two map nodes." styleClass="route-help" wrapText="true" />
                   <Label text="Current location" styleClass="field-label" />
-                  <ComboBox fx:id="currentLocation" maxWidth="1.7976931348623157E308" promptText="Select current building" styleClass="route-combo" />
+                  <ComboBox fx:id="currentLocation" editable="true" focusTraversable="true" maxWidth="1.7976931348623157E308" promptText="Search current building..." styleClass="route-combo" />
                   <Label text="Destination" styleClass="field-label" />
-                  <ComboBox fx:id="destination" maxWidth="1.7976931348623157E308" promptText="Select destination building" styleClass="route-combo" />
+                  <ComboBox fx:id="destination" editable="true" focusTraversable="true" maxWidth="1.7976931348623157E308" promptText="Search destination..." styleClass="route-combo" />
                   <Button fx:id="findRoute" maxWidth="1.7976931348623157E308" onAction="#onFindRoute" text="Find shortest route" styleClass="route-button" />
                   <Label fx:id="routeResult" maxWidth="1.7976931348623157E308" text="Choose buildings to find a shortest route." styleClass="route-result" wrapText="true" />
                </children>
