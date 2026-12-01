@@ -46,7 +46,7 @@
                               <Font size="24.0" />
                            </font>
                         </Button>
-                        <Button layoutX="284.0" layoutY="35.0" mnemonicParsing="false" prefHeight="51.0" prefWidth="200.0" text="Help">
+                        <Button layoutX="284.0" layoutY="35.0" mnemonicParsing="false" prefHeight="51.0" prefWidth="200.0" text="Help" onAction="#onHelp">
                            <font>
                               <Font size="24.0" />
                            </font>

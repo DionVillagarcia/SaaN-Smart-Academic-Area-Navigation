@@ -145,7 +145,7 @@ public final class RouteServices {
         return findRoute(startBuildingId, destinationBuildingId, mode);
     }
 
-    Dijkstra.Path findGraphRoute(String startNodeId, String destinationNodeId, Dijkstra.Mode mode)
+    public Dijkstra.Path findGraphRoute(String startNodeId, String destinationNodeId, Dijkstra.Mode mode)
             throws SQLException {
         Graph graph = new Graph();
         try (Connection connection = dataLoader.openConnection()) {

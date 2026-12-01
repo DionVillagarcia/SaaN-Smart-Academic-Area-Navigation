@@ -19,6 +19,8 @@ import javafx.scene.control.TextField;
 import javafx.scene.control.ToggleButton;
 import javafx.scene.control.ToggleGroup;
 import javafx.scene.layout.HBox;
+import javafx.scene.layout.BorderPane;
+import javafx.scene.layout.StackPane;
 import javafx.scene.layout.VBox;
 import javafx.stage.Stage;
 
@@ -81,6 +83,14 @@ public class Main extends Application {
         Map<String, RouteOption> visibleBuildingOptions = Map.copyOf(buildingOptions);
         List<RouteOption> selectableDestinations = List.copyOf(routeOptions);
 
+        MapLoader mapLoader = new MapLoader();
+        MapCanvas map = new MapCanvas();
+        map.setMapData(mapLoader.nodes, mapLoader.roads, mapLoader.buildings);
+        Map<String, MapNode> mapNodes = new HashMap<>();
+        for (MapNode node : mapLoader.nodes) {
+            mapNodes.put(node.id(), node);
+        }
+
         ComboBox<RouteOption> startNode = createRouteDropdown("Select a building or location");
         ComboBox<RouteOption> destinationNode = createRouteDropdown("Select a building or location");
         startNode.getItems().setAll(selectableDestinations);
@@ -131,14 +141,30 @@ public class Main extends Application {
             Dijkstra.Mode mode = vehicle.isSelected()
                     ? Dijkstra.Mode.VEHICLE
                     : Dijkstra.Mode.WALKING;
+            MapNode startMapNode = mapNodes.get(start.buildingId());
+            MapNode destinationMapNode = mapNodes.get(end.buildingId());
+            map.setStartNode(startMapNode);
+            map.setEndNode(destinationMapNode);
             try {
                 Dijkstra.Path route = routeServices.findRoute(
                         start.optionId(), end.optionId(), mode);
                 if (!route.isReachable()) {
+                    map.setRoute(List.of());
                     routeResult.setText("No route found in " + modeLabel(mode)
                             + " mode. Edges with blank distances are not used.");
                     return;
                 }
+                List<MapNode> mapRoute = new ArrayList<>();
+                for (String nodeId : route.nodeIds()) {
+                    MapNode node = mapNodes.get(nodeId);
+                    if (node == null) {
+                        map.setRoute(List.of());
+                        routeResult.setText("Map data is missing route node: " + nodeId);
+                        return;
+                    }
+                    mapRoute.add(node);
+                }
+                map.setRoute(mapRoute);
                 String pathText = route.nodeIds().stream()
                         .filter(visibleBuildingNames::containsKey)
                         .map(visibleBuildingNames::get)
@@ -212,8 +238,12 @@ public class Main extends Application {
         content.setPadding(new Insets(20));
         ScrollPane scrollPane = new ScrollPane(content);
         scrollPane.setFitToWidth(true);
+        scrollPane.setPrefWidth(410);
+        BorderPane root = new BorderPane();
+        root.setLeft(scrollPane);
+        root.setCenter(new StackPane(map));
         stage.setTitle("Smart Campus Navigation");
-        stage.setScene(new Scene(scrollPane, 720, 760));
+        stage.setScene(new Scene(root, 1366, 768));
         stage.show();
     }
 

@@ -262,14 +262,7 @@ public class MapCanvas extends Canvas {
         // 3. Buildings
         drawBuildings(gc);
 
-        // 4. Route highlight (stays after buildings so it is visible on top)
-        drawRoute(gc, roadWidth);
-
-        // 2. Buildings
-        drawBuildings(gc);
-
-        
-        // 4. Route highlight (on top of the roads)
+        // 4. Route highlight (on top of the roads and buildings)
         drawRoute(gc, roadWidth);
 
         // 5. Node dots + labels

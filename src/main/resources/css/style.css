@@ -31,3 +31,61 @@
 .mapContainer {
 
 }
+
+.route-panel {
+    -fx-background-color: rgba(255, 255, 255, 0.96);
+    -fx-border-color: #aeb8c2;
+    -fx-border-width: 1.5px;
+    -fx-border-radius: 10px;
+    -fx-background-radius: 10px;
+    -fx-effect: dropshadow(gaussian, rgba(0, 0, 0, 0.22), 12, 0.15, 0, 3);
+}
+
+.route-panel .label {
+    -fx-text-fill: #263238;
+    -fx-font-size: 14px;
+}
+
+.route-panel .connection-label {
+    -fx-text-fill: #247a45;
+    -fx-font-weight: bold;
+}
+
+.route-panel .route-help {
+    -fx-text-fill: #52606d;
+    -fx-padding: 0 0 4px 0;
+}
+
+.route-panel .field-label {
+    -fx-font-weight: bold;
+    -fx-padding: 4px 0 0 0;
+}
+
+.route-panel .route-combo {
+    -fx-pref-height: 38px;
+    -fx-font-size: 14px;
+}
+
+.route-panel .route-button {
+    -fx-pref-height: 38px;
+    -fx-font-size: 14px;
+    -fx-font-weight: bold;
+    -fx-background-color: #2f76c7;
+    -fx-text-fill: white;
+    -fx-background-radius: 6px;
+}
+
+.route-panel .route-button:hover {
+    -fx-background-color: #245d9e;
+}
+
+.route-panel .route-result {
+    -fx-background-color: #f1f6fb;
+    -fx-border-color: #c5d7e8;
+    -fx-border-width: 1px;
+    -fx-border-radius: 6px;
+    -fx-background-radius: 6px;
+    -fx-padding: 9px;
+    -fx-line-spacing: 3px;
+    -fx-font-size: 13px;
+}

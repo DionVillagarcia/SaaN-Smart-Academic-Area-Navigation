@@ -16,6 +16,7 @@ import javafx.scene.control.Button;
 import javafx.scene.control.ComboBox;
 import javafx.scene.control.Label;
 import javafx.scene.control.ListCell;
+import javafx.scene.control.Tooltip;
 import javafx.scene.layout.StackPane;
 
 import java.io.IOException;
@@ -39,11 +40,50 @@ public class DashboardController {
     private RouteServices routeServices;
     private Map<String, MapNode> mapNodes = Map.of();
     private Map<String, String> buildingNames = Map.of();
+    // These IDs may refer to any database node, not only a building. This is
+    // what lets a user select junctions directly on the map.
+    private String selectedStartId;
+    private String selectedDestinationId;
 
     @FXML
     private void onHome(ActionEvent event) throws IOException {
         Parent home = FXMLLoader.load(getClass().getResource("/fxml/main.fxml"));
         ((Node) event.getSource()).getScene().setRoot(home);
+    }
+
+    @FXML
+    private void onDashboard() {
+        // The dashboard is already open. This handler keeps the sidebar action connected.
+    }
+
+    @FXML
+    private void onDijkstra(ActionEvent event) throws IOException {
+        navigate(event, "/fxml/DijkstraAlgo.fxml");
+    }
+
+    @FXML
+    private void onBfs(ActionEvent event) throws IOException {
+        navigate(event, "/fxml/BFSAlgo.fxml");
+    }
+
+    @FXML
+    private void onDfs(ActionEvent event) throws IOException {
+        navigate(event, "/fxml/DFSAlgo.fxml");
+    }
+
+    @FXML
+    private void onHelp(ActionEvent event) throws IOException {
+        navigate(event, "/fxml/help.fxml");
+    }
+
+    @FXML
+    private void onSettings(ActionEvent event) throws IOException {
+        navigate(event, "/fxml/settings.fxml");
+    }
+
+    private static void navigate(ActionEvent event, String resource) throws IOException {
+        Parent page = FXMLLoader.load(DashboardController.class.getResource(resource));
+        ((Node) event.getSource()).getScene().setRoot(page);
     }
 
     @FXML
@@ -83,6 +123,10 @@ public class DashboardController {
         currentLocation.setButtonCell(createBuildingCell());
         destination.setCellFactory(list -> createBuildingCell());
         destination.setButtonCell(createBuildingCell());
+        currentLocation.valueProperty().addListener((observable, oldValue, newValue) ->
+                selectedStartId = newValue == null ? null : newValue.buildingId());
+        destination.valueProperty().addListener((observable, oldValue, newValue) ->
+                selectedDestinationId = newValue == null ? null : newValue.buildingId());
         findRoute.setDisable(!connected);
 
         Map<String, String> names = new HashMap<>();
@@ -93,9 +137,16 @@ public class DashboardController {
 
     private void onMapNodeClicked(MapNode node) {
         Building selected = new Building(node.id(), buildingNames.getOrDefault(node.id(), node.name()));
-        if (currentLocation.getValue() == null || destination.getValue() != null) {
-            currentLocation.setValue(selected);
+        if (selectedStartId == null || selectedDestinationId != null) {
+            if (currentLocation.getItems().stream()
+                    .anyMatch(building -> building.buildingId().equals(node.id()))) {
+                currentLocation.setValue(selected);
+            } else {
+                currentLocation.setValue(null);
+                selectedStartId = node.id();
+            }
             destination.setValue(null);
+            selectedDestinationId = null;
             map.clearSelection();
             map.setStartNode(node);
             routeResult.setText("Current location: " + selected.buildingName()
@@ -103,7 +154,13 @@ public class DashboardController {
             return;
         }
 
-        destination.setValue(selected);
+        if (destination.getItems().stream()
+                .anyMatch(building -> building.buildingId().equals(node.id()))) {
+            destination.setValue(selected);
+        } else {
+            destination.setValue(null);
+            selectedDestinationId = node.id();
+        }
         onFindRoute();
     }
 
@@ -111,20 +168,28 @@ public class DashboardController {
     private void onFindRoute() {
         Building start = currentLocation.getValue();
         Building end = destination.getValue();
-        if (start == null || end == null) {
+        String startId = selectedStartId != null
+                ? selectedStartId
+                : start == null ? null : start.buildingId();
+        String endId = selectedDestinationId != null
+                ? selectedDestinationId
+                : end == null ? null : end.buildingId();
+        if (startId == null || endId == null) {
             routeResult.setText("Select both a current building and a destination.");
             return;
         }
-        map.setStartNode(mapNodes.get(start.buildingId()));
-        map.setEndNode(mapNodes.get(end.buildingId()));
+        map.setStartNode(mapNodes.get(startId));
+        map.setEndNode(mapNodes.get(endId));
         try {
             if (!routeServices.testConnection()) {
                 map.setRoute(List.of());
                 routeResult.setText("SQLite connection check failed.");
                 return;
             }
-            Dijkstra.Path route = routeServices.findBuildingRoute(
-                    start.buildingId(), end.buildingId());
+            // The database graph is the routing source of truth. IDs selected
+            // from the map can therefore be junctions as well as buildings.
+            Dijkstra.Path route = routeServices.findGraphRoute(
+                    startId, endId, Dijkstra.Mode.WALKING);
             if (!route.isReachable()) {
                 map.setRoute(List.of());
                 routeResult.setText("No route found between those buildings.");
@@ -144,19 +209,13 @@ public class DashboardController {
             String pathText = route.nodeIds().stream()
                     .map(nodeId -> buildingNames.getOrDefault(nodeId, nodeId))
                     .collect(Collectors.joining(" -> "));
-            String costText;
-            if (route.nodeIds().size() == 1) {
-                costText = "Path cost: 0 (same building)";
-            } else if (route.usesOnlyTemporaryWeights()) {
-                costText = "Temporary edge cost: " + route.totalCost()
-                        + " pathway edges (not physical distance)";
-            } else if (route.usesTemporaryWeights()) {
-                costText = "Weighted path cost: " + route.totalCost()
-                        + " (missing distances use 1; not physical distance)";
-            } else {
-                costText = "Path cost: " + route.totalCost() + " CSV distance units";
-            }
-            routeResult.setText("Route: " + pathText + "\n" + costText);
+            String startName = buildingNames.getOrDefault(startId, startId);
+            String destinationName = buildingNames.getOrDefault(endId, endId);
+            routeResult.setText("From: " + startName + "\n"
+                    + "To: " + destinationName + "\n"
+                    + "Distance: " + String.format(java.util.Locale.ROOT, "%.1f m",
+                    route.realDistanceMeters()) + "\n"
+                    + "Route: " + pathText);
         } catch (SQLException exception) {
             map.setRoute(List.of());
             routeResult.setText("Unable to find route: " + exception.getMessage());
@@ -168,7 +227,9 @@ public class DashboardController {
             @Override
             protected void updateItem(Building building, boolean empty) {
                 super.updateItem(building, empty);
-                setText(empty || building == null ? null : building.buildingName());
+                String text = empty || building == null ? null : building.buildingName();
+                setText(text);
+                setTooltip(text == null ? null : new Tooltip(text));
             }
         };
     }

@@ -36,15 +36,17 @@
                </cursor>
             </VBox>
             <Region layoutX="22.0" layoutY="215.0" maxHeight="-Infinity" prefHeight="170.0" prefWidth="196.0" />
-            <Button fx:id="btnDashboard" maxWidth="1.7976931348623157E308" mnemonicParsing="false" prefHeight="40.0" styleClass="nav-button" text="Dashboard" />
+            <Button fx:id="btnDashboard" maxWidth="1.7976931348623157E308" mnemonicParsing="false" prefHeight="40.0" styleClass="nav-button" text="Dashboard" onAction="#onDashboard" />
             <MenuButton fx:id="menuAlgorithm" maxWidth="1.7976931348623157E308" mnemonicParsing="false" prefHeight="40.0" styleClass="nav-menu" text="Algorithm">
                <items>
-                  <MenuItem fx:id="itemDijkstra" mnemonicParsing="false" text="Dijkstra's Algorithm" />
-                  <MenuItem fx:id="itemAStar" mnemonicParsing="false" text="BFS" />
-                  <MenuItem fx:id="itemAStar1" mnemonicParsing="false" text="DFS" />
+                  <MenuItem fx:id="itemDijkstra" mnemonicParsing="false" text="Dijkstra's Algorithm" onAction="#onDijkstra" />
+                  <MenuItem fx:id="itemAStar" mnemonicParsing="false" text="BFS" onAction="#onBfs" />
+                  <MenuItem fx:id="itemAStar1" mnemonicParsing="false" text="DFS" onAction="#onDfs" />
                </items>
             </MenuButton>
             <Region layoutX="22.0" layoutY="459.0" maxHeight="-Infinity" prefHeight="100.0" prefWidth="196.0" />
+            <Button maxWidth="1.7976931348623157E308" mnemonicParsing="false" prefHeight="40.0" styleClass="nav-button" text="Help" onAction="#onHelp" />
+            <Button maxWidth="1.7976931348623157E308" mnemonicParsing="false" prefHeight="40.0" styleClass="nav-button" text="Settings" onAction="#onSettings" />
          </children>
       </VBox>
    </left>
@@ -53,20 +55,23 @@
    <center>
       <StackPane fx:id="mapContainer" alignment="BOTTOM_LEFT">
          <children>
-            <VBox alignment="BOTTOM_LEFT" maxHeight="-Infinity" maxWidth="1164.0" pickOnBounds="false" prefHeight="0.0" prefWidth="1146.0" spacing="10.0" style="-fx-background-color: rgba(255, 255, 255, 0); -fx-background-radius: 8;">
+            <VBox alignment="TOP_LEFT" maxHeight="520.0" maxWidth="390.0" pickOnBounds="true" prefWidth="370.0" spacing="8.0" styleClass="route-panel">
                <padding>
-                  <Insets bottom="20.0" left="20.0" right="20.0" top="20.0" />
+                  <Insets bottom="16.0" left="16.0" right="16.0" top="16.0" />
                </padding>
                <children>
-                  <Label fx:id="connectionStatus" />
-                  <Label text="Choose buildings above or click two map nodes to set a route." wrapText="true" />
-                  <Label text="Current location" />
-                  <ComboBox fx:id="currentLocation" promptText="Select current building" />
-                  <Label text="Destination" />
-                  <ComboBox fx:id="destination" promptText="Select destination building" />
-                  <Button fx:id="findRoute" onAction="#onFindRoute" text="Shortest Route" />
-                  <Label fx:id="routeResult" text="Choose buildings to find a shortest route." />
+                  <Label fx:id="connectionStatus" styleClass="connection-label" wrapText="true" />
+                  <Label text="Choose a current location and destination, or click two map nodes." styleClass="route-help" wrapText="true" />
+                  <Label text="Current location" styleClass="field-label" />
+                  <ComboBox fx:id="currentLocation" maxWidth="1.7976931348623157E308" promptText="Select current building" styleClass="route-combo" />
+                  <Label text="Destination" styleClass="field-label" />
+                  <ComboBox fx:id="destination" maxWidth="1.7976931348623157E308" promptText="Select destination building" styleClass="route-combo" />
+                  <Button fx:id="findRoute" maxWidth="1.7976931348623157E308" onAction="#onFindRoute" text="Find shortest route" styleClass="route-button" />
+                  <Label fx:id="routeResult" maxWidth="1.7976931348623157E308" text="Choose buildings to find a shortest route." styleClass="route-result" wrapText="true" />
                </children>
+               <StackPane.margin>
+                  <Insets bottom="20.0" left="20.0" right="20.0" top="20.0" />
+               </StackPane.margin>
             </VBox>
          </children>
       </StackPane>
