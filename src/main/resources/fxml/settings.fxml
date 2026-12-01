@@ -1,0 +1,25 @@
+<?xml version="1.0" encoding="UTF-8"?>
+
+<?import javafx.geometry.Insets?>
+<?import javafx.scene.control.Label?>
+<?import javafx.scene.layout.BorderPane?>
+<?import javafx.scene.layout.VBox?>
+
+<BorderPane prefHeight="768.0" prefWidth="1366.0"
+            xmlns="http://javafx.com/javafx/21"
+            xmlns:fx="http://javafx.com/fxml/1"
+            fx:controller="com.dion.SmartCampusNavigation.controller.NavigationController">
+    <left>
+        <fx:include source="sidebar.fxml" />
+    </left>
+    <center>
+        <VBox alignment="CENTER" spacing="12.0">
+            <children>
+                <Label text="Settings" style="-fx-font-size: 28px; -fx-font-weight: bold;" />
+                <Label text="Campus data source: SQLite database" />
+                <Label text="Routing algorithm: Dijkstra's shortest path" />
+            </children>
+            <padding><Insets top="24.0" right="24.0" bottom="24.0" left="24.0" /></padding>
+        </VBox>
+    </center>
+</BorderPane>
