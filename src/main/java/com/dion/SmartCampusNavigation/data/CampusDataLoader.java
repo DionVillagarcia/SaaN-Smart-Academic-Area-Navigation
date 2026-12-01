@@ -1,6 +1,7 @@
 package com.dion.SmartCampusNavigation.data;
 
 import com.dion.SmartCampusNavigation.model.Building;
+import com.dion.SmartCampusNavigation.model.CampusNode;
 import com.dion.SmartCampusNavigation.model.Edge;
 import com.dion.SmartCampusNavigation.model.Location;
 
@@ -20,6 +21,7 @@ import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.HashSet;
 import java.util.List;
+import java.util.Locale;
 import java.util.Map;
 import java.util.Set;
 
@@ -64,6 +66,13 @@ public final class CampusDataLoader {
                         FOREIGN KEY (building_id) REFERENCES buildings(building_id)
                     )
                     """);
+            statement.execute("""
+                    CREATE TABLE IF NOT EXISTS nodes (
+                        node_id TEXT PRIMARY KEY,
+                        node_name TEXT NOT NULL,
+                        pass_through INTEGER NOT NULL
+                    )
+                    """);
         }
         ensurePathwaySchema();
 
@@ -72,11 +81,13 @@ public final class CampusDataLoader {
             try {
                 try (Statement statement = connection.createStatement()) {
                     statement.executeUpdate("DELETE FROM pathways");
+                    statement.executeUpdate("DELETE FROM nodes");
                     statement.executeUpdate("DELETE FROM locations");
                     statement.executeUpdate("DELETE FROM buildings");
                 }
                 loadBuildings(connection);
                 loadLocations(connection);
+                loadNodes(connection);
                 loadPathways(connection);
                 connection.commit();
             } catch (SQLException | IOException | RuntimeException exception) {
@@ -142,21 +153,20 @@ public final class CampusDataLoader {
     private static void loadPathways(Connection connection) throws SQLException, IOException {
         try (CsvReader csv = new CsvReader("/data/pathways.csv");
              PreparedStatement insert = connection.prepareStatement("""
-                     INSERT INTO pathways (from_node_id, to_node_id, distance)
-                     VALUES (?, ?, ?)
+                     INSERT INTO pathways (from_node_id, to_node_id, distance_m, road_type)
+                     VALUES (?, ?, ?, ?)
                      """)) {
-            Map<String, Integer> columns = csv.readHeader();
-            String fromColumn = csv.requiredColumn(columns, "from_node_id", "from");
-            String toColumn = csv.requiredColumn(columns, "to_node_id", "to");
-            String distanceColumn = csv.optionalColumn(columns, "distance", "distance_m");
+            Map<String, Integer> columns = csv.readHeader(
+                    "from", "to", "distance_m", "road_type");
             List<String> row;
             while ((row = csv.readRow()) != null) {
                 Edge edge;
                 try {
                     edge = new Edge(
-                            csv.value(row, columns, fromColumn),
-                            csv.value(row, columns, toColumn),
-                            csv.optionalDouble(row, columns, distanceColumn));
+                            csv.value(row, columns, "from"),
+                            csv.value(row, columns, "to"),
+                            csv.optionalDouble(row, columns, "distance_m"),
+                            Edge.RoadType.fromCsv(csv.value(row, columns, "road_type")));
                 } catch (IllegalArgumentException exception) {
                     throw csv.formatError(exception.getMessage());
                 }
@@ -167,6 +177,39 @@ public final class CampusDataLoader {
                 } else {
                     insert.setDouble(3, edge.distance());
                 }
+                insert.setString(4, edge.roadType().name().toLowerCase(Locale.ROOT));
+                insert.addBatch();
+            }
+            insert.executeBatch();
+        }
+    }
+
+    private static void loadNodes(Connection connection) throws SQLException, IOException {
+        try (CsvReader csv = new CsvReader("/data/nodes.csv");
+             PreparedStatement insert = connection.prepareStatement("""
+                     INSERT INTO nodes (node_id, node_name, pass_through) VALUES (?, ?, ?)
+                     """)) {
+            Map<String, Integer> columns = csv.readHeader("node_id", "node_name", "pass_through");
+            List<String> row;
+            while ((row = csv.readRow()) != null) {
+                boolean canPassThrough;
+                try {
+                    String passThroughValue = csv.value(row, columns, "pass_through");
+                    if (!passThroughValue.equalsIgnoreCase("true")
+                            && !passThroughValue.equalsIgnoreCase("false")) {
+                        throw new IllegalArgumentException("pass_through must be true or false");
+                    }
+                    canPassThrough = Boolean.parseBoolean(passThroughValue);
+                } catch (IllegalArgumentException exception) {
+                    throw csv.formatError(exception.getMessage());
+                }
+                CampusNode node = new CampusNode(
+                        csv.value(row, columns, "node_id"),
+                        csv.value(row, columns, "node_name"),
+                        canPassThrough);
+                insert.setString(1, node.nodeId());
+                insert.setString(2, node.nodeName());
+                insert.setInt(3, node.passThrough() ? 1 : 0);
                 insert.addBatch();
             }
             insert.executeBatch();
@@ -186,15 +229,21 @@ public final class CampusDataLoader {
         if (columns.isEmpty()) {
             createPathwayTable("pathways");
         } else if (columns.contains("from_building_id") && columns.contains("to_building_id")) {
-            migrateLegacyPathwayTable(columns.contains("distance"));
+            migrateLegacyPathwayTable(columns.contains("distance_m")
+                    ? "distance_m"
+                    : columns.contains("distance") ? "distance" : null);
         } else {
             if (!columns.contains("from_node_id") || !columns.contains("to_node_id")) {
                 throw new SQLException("Unsupported pathways table schema");
             }
-            if (!columns.contains("distance")) {
-                try (Connection connection = openConnection();
-                     Statement statement = connection.createStatement()) {
-                    statement.executeUpdate("ALTER TABLE pathways ADD COLUMN distance REAL");
+            try (Connection connection = openConnection();
+                 Statement statement = connection.createStatement()) {
+                if (!columns.contains("distance_m")) {
+                    statement.executeUpdate("ALTER TABLE pathways ADD COLUMN distance_m REAL");
+                }
+                if (!columns.contains("road_type")) {
+                    statement.executeUpdate(
+                            "ALTER TABLE pathways ADD COLUMN road_type TEXT NOT NULL DEFAULT 'both'");
                 }
             }
         }
@@ -207,14 +256,15 @@ public final class CampusDataLoader {
                     CREATE TABLE %s (
                         from_node_id TEXT NOT NULL,
                         to_node_id TEXT NOT NULL,
-                        distance REAL,
+                        distance_m REAL,
+                        road_type TEXT NOT NULL,
                         PRIMARY KEY (from_node_id, to_node_id)
                     )
                     """.formatted(tableName));
         }
     }
 
-    private void migrateLegacyPathwayTable(boolean hasDistanceColumn) throws SQLException {
+    private void migrateLegacyPathwayTable(String distanceColumn) throws SQLException {
         try (Connection connection = openConnection();
              Statement statement = connection.createStatement()) {
             statement.executeUpdate("DROP TABLE IF EXISTS pathways_node_migration");
@@ -222,14 +272,16 @@ public final class CampusDataLoader {
                     CREATE TABLE pathways_node_migration (
                         from_node_id TEXT NOT NULL,
                         to_node_id TEXT NOT NULL,
-                        distance REAL,
+                        distance_m REAL,
+                        road_type TEXT NOT NULL DEFAULT 'both',
                         PRIMARY KEY (from_node_id, to_node_id)
                     )
                     """);
-            String distanceValue = hasDistanceColumn ? "distance" : "NULL";
+            String distanceValue = distanceColumn == null ? "NULL" : distanceColumn;
             statement.executeUpdate("""
-                    INSERT INTO pathways_node_migration (from_node_id, to_node_id, distance)
-                    SELECT from_building_id, to_building_id, %s FROM pathways
+                    INSERT INTO pathways_node_migration
+                        (from_node_id, to_node_id, distance_m, road_type)
+                    SELECT from_building_id, to_building_id, %s, 'both' FROM pathways
                     """.formatted(distanceValue));
             statement.executeUpdate("DROP TABLE pathways");
             statement.executeUpdate(
@@ -257,7 +309,7 @@ public final class CampusDataLoader {
             if (header == null) {
                 throw formatError("missing header");
             }
-            List<String> fields = parseRecord(header.replace("\uFEFF", ""));
+            List<String> fields = parseRecord(header);
             Map<String, Integer> columns = new HashMap<>();
             for (int index = 0; index < fields.size(); index++) {
                 columns.put(fields.get(index).trim(), index);
@@ -268,24 +320,6 @@ public final class CampusDataLoader {
                 }
             }
             return columns;
-        }
-
-        private String requiredColumn(Map<String, Integer> columns, String... names)
-                throws IOException {
-            String column = optionalColumn(columns, names);
-            if (column == null) {
-                throw formatError("missing required column: " + String.join(" or ", names));
-            }
-            return column;
-        }
-
-        private String optionalColumn(Map<String, Integer> columns, String... names) {
-            for (String name : names) {
-                if (columns.containsKey(name)) {
-                    return name;
-                }
-            }
-            return null;
         }
 
         private List<String> readRow() throws IOException {

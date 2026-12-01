@@ -13,20 +13,25 @@ import java.util.Objects;
 import java.util.PriorityQueue;
 
 public class Dijkstra {
-    public record Path(List<String> nodeIds, double totalCost, int temporaryEdgeCount) {
+    public enum Mode {
+        WALKING,
+        VEHICLE
+    }
+
+    // Keep route-mode tuning together so the CSV distances remain real meters.
+    private static final Map<Mode, Map<Edge.RoadType, Double>> MODE_MULTIPLIERS = Map.of(
+            Mode.WALKING, Map.of(
+                    Edge.RoadType.PATHWAY, 1.0,
+                    Edge.RoadType.BOTH, 1.0,
+                    Edge.RoadType.ROAD, 1.5),
+            Mode.VEHICLE, Map.of(
+                    Edge.RoadType.ROAD, 1.0,
+                    Edge.RoadType.BOTH, 1.0,
+                    Edge.RoadType.PATHWAY, 3.0));
+
+    public record Path(List<String> nodeIds, double realDistanceMeters, double weightedCost) {
         public Path {
             nodeIds = List.copyOf(nodeIds);
-            if (temporaryEdgeCount < 0 || temporaryEdgeCount > Math.max(0, nodeIds.size() - 1)) {
-                throw new IllegalArgumentException("Invalid temporary edge count");
-            }
-        }
-
-        public boolean usesTemporaryWeights() {
-            return temporaryEdgeCount > 0;
-        }
-
-        public boolean usesOnlyTemporaryWeights() {
-            return nodeIds.size() > 1 && temporaryEdgeCount == nodeIds.size() - 1;
         }
 
         public boolean isReachable() {
@@ -34,7 +39,7 @@ public class Dijkstra {
         }
 
         public static Path unreachable() {
-            return new Path(List.of(), Double.POSITIVE_INFINITY, 0);
+            return new Path(List.of(), Double.POSITIVE_INFINITY, Double.POSITIVE_INFINITY);
         }
     }
 
@@ -42,9 +47,14 @@ public class Dijkstra {
     }
 
     public Path findShortestPath(Graph graph, String source, String destination) {
+        return findShortestPath(graph, source, destination, Mode.WALKING);
+    }
+
+    public Path findShortestPath(Graph graph, String source, String destination, Mode mode) {
         Objects.requireNonNull(graph, "graph");
         Objects.requireNonNull(source, "source");
         Objects.requireNonNull(destination, "destination");
+        Objects.requireNonNull(mode, "mode");
 
         if (!graph.containsNode(source) || !graph.containsNode(destination)) {
             return Path.unreachable();
@@ -54,11 +64,14 @@ public class Dijkstra {
         }
 
         Map<String, Double> distances = new HashMap<>();
-        Map<String, Edge> previousEdges = new HashMap<>();
+        Map<String, String> previousNodes = new HashMap<>();
+        Map<String, Double> realDistances = new HashMap<>();
         for (String nodeId : graph.nodeIds()) {
             distances.put(nodeId, Double.POSITIVE_INFINITY);
+            realDistances.put(nodeId, Double.POSITIVE_INFINITY);
         }
         distances.put(source, 0.0);
+        realDistances.put(source, 0.0);
 
         PriorityQueue<Candidate> pending = new PriorityQueue<>(
                 Comparator.comparingDouble(Candidate::cost).thenComparing(Candidate::nodeId));
@@ -72,12 +85,22 @@ public class Dijkstra {
             if (current.nodeId().equals(destination)) {
                 break;
             }
+            if (!current.nodeId().equals(source) && !graph.canPassThrough(current.nodeId())) {
+                continue;
+            }
 
             for (Edge edge : graph.outgoingEdges(current.nodeId())) {
-                double candidateCost = current.cost() + edge.weight();
+                if (edge.distance() == null) {
+                    continue;
+                }
+                double candidateCost = current.cost() + edge.distance()
+                        * MODE_MULTIPLIERS.get(mode).get(edge.roadType());
                 if (candidateCost < distances.get(edge.toNodeId())) {
                     distances.put(edge.toNodeId(), candidateCost);
-                    previousEdges.put(edge.toNodeId(), edge);
+                    realDistances.put(
+                            edge.toNodeId(),
+                            realDistances.get(current.nodeId()) + edge.distance());
+                    previousNodes.put(edge.toNodeId(), current.nodeId());
                     pending.add(new Candidate(edge.toNodeId(), candidateCost));
                 }
             }
@@ -89,21 +112,17 @@ public class Dijkstra {
         }
 
         List<String> reversedPath = new ArrayList<>();
-        int temporaryEdgeCount = 0;
         String current = destination;
         reversedPath.add(current);
         while (!current.equals(source)) {
-            Edge previous = previousEdges.get(current);
+            String previous = previousNodes.get(current);
             if (previous == null) {
                 return Path.unreachable();
             }
-            if (previous.usesTemporaryWeight()) {
-                temporaryEdgeCount++;
-            }
-            current = previous.fromNodeId();
+            current = previous;
             reversedPath.add(current);
         }
         Collections.reverse(reversedPath);
-        return new Path(reversedPath, totalCost, temporaryEdgeCount);
+        return new Path(reversedPath, realDistances.get(destination), totalCost);
     }
 }
