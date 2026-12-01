@@ -1,0 +1,41 @@
+//this is the default screen
+<?xml version="1.0" encoding="UTF-8"?>
+
+<?import javafx.geometry.Insets?>
+<?import javafx.scene.control.Button?>
+<?import javafx.scene.control.MenuButton?>
+<?import javafx.scene.control.MenuItem?>
+<?import javafx.scene.control.Label?>
+<?import javafx.scene.layout.BorderPane?>
+<?import javafx.scene.layout.Region?>
+<?import javafx.scene.layout.StackPane?>
+<?import javafx.scene.layout.VBox?>
+
+
+<BorderPane maxHeight="-Infinity" maxWidth="-Infinity" minHeight="-Infinity" minWidth="-Infinity" prefHeight="768.0" prefWidth="1366.0" xmlns="http://javafx.com/javafx/26" xmlns:fx="http://javafx.com/fxml/1" fx:controller="com.dion.SmartCampusNavigation.controller.NavigationController">
+   <left>
+      <VBox maxWidth="-Infinity" minWidth="220.0" prefWidth="220.0" spacing="10.0" BorderPane.alignment="CENTER">
+         <padding>
+            <Insets bottom="16.0" left="12.0" right="12.0" top="16.0" />
+         </padding>
+         <children>
+            <Button fx:id="btnDashboard" maxWidth="1.7976931348623157E308" mnemonicParsing="false" prefHeight="40.0" styleClass="nav-button" text="Dashboard" onAction="#onDashboard" />
+            <MenuButton fx:id="menuAlgorithm" maxWidth="1.7976931348623157E308" mnemonicParsing="false" prefHeight="40.0" styleClass="nav-menu" text="Algorithm">
+               <items>
+                  <MenuItem fx:id="itemDijkstra" mnemonicParsing="false" text="Dijkstra's Algorithm" onAction="#onDijkstra" />
+                  <MenuItem fx:id="itemAStar" mnemonicParsing="false" text="A* (coming soon)" onAction="#onBfs" />
+                  <MenuItem mnemonicParsing="false" text="DFS" onAction="#onDfs" />
+               </items>
+            </MenuButton>
+            <Button fx:id="btnHelp" maxWidth="1.7976931348623157E308" mnemonicParsing="false" prefHeight="40.0" styleClass="nav-button" text="Help" onAction="#onHelp" />
+            <Region VBox.vgrow="ALWAYS" />
+            <Button fx:id="btnSettings" maxWidth="1.7976931348623157E308" mnemonicParsing="false" prefHeight="40.0" styleClass="nav-button" text="Settings" onAction="#onSettings" />
+         </children>
+      </VBox>
+   </left>
+   <center>
+      <StackPane fx:id="Container" prefHeight="150.0" prefWidth="200.0">
+         <children><Label text="Depth-First Search — available from the Algorithm menu." style="-fx-font-size: 22px;" /></children>
+      </StackPane>
+   </center>
+</BorderPane>
