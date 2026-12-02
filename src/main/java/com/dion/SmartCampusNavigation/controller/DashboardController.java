@@ -10,6 +10,8 @@ import com.dion.SmartCampusNavigation.model.CampusNode;
 import com.dion.SmartCampusNavigation.services.RouteServices;
 import javafx.event.ActionEvent;
 import javafx.application.Platform;
+import javafx.collections.FXCollections;
+import javafx.collections.transformation.FilteredList;
 import javafx.fxml.FXML;
 import javafx.fxml.FXMLLoader;
 import javafx.scene.Node;
@@ -22,6 +24,8 @@ import javafx.util.StringConverter;
 import javafx.scene.control.Tooltip;
 import javafx.scene.layout.StackPane;
 import javafx.scene.input.KeyCode;
+import javafx.scene.input.MouseButton;
+import javafx.scene.input.MouseEvent;
 
 import java.io.IOException;
 import java.sql.SQLException;
@@ -30,6 +34,7 @@ import java.util.HashMap;
 import java.util.List;
 import java.util.Locale;
 import java.util.Map;
+import java.util.function.Consumer;
 import java.util.stream.Collectors;
 
 public class DashboardController {
@@ -178,15 +183,24 @@ public class DashboardController {
     private void configureSearchableDropdown(ComboBox<Building> dropdown, String prompt) {
         boolean[] updatingEditor = {false};
         String[] lastEditorText = {""};
+        FilteredList<Building> filteredItems = new FilteredList<>(
+                FXCollections.observableArrayList(availableBuildings));
+        dropdown.setItems(filteredItems);
+        dropdown.setCellFactory(list -> createBuildingCell(building -> {
+            updatingEditor[0] = true;
+            try {
+                selectBuilding(dropdown, building);
+                lastEditorText[0] = building.buildingName();
+            } finally {
+                updatingEditor[0] = false;
+            }
+            dropdown.hide();
+        }));
         dropdown.setEditable(true);
         dropdown.setFocusTraversable(true);
         dropdown.setPromptText(prompt);
         dropdown.getEditor().setPromptText(prompt);
         dropdown.getEditor().setEditable(true);
-        dropdown.setOnMouseClicked(event -> Platform.runLater(() -> {
-            dropdown.getEditor().requestFocus();
-            dropdown.getEditor().positionCaret(dropdown.getEditor().getText().length());
-        }));
         dropdown.setConverter(new StringConverter<>() {
             @Override
             public String toString(Building building) {
@@ -215,30 +229,12 @@ public class DashboardController {
             }
             updatingEditor[0] = true;
             try {
+                lastEditorText[0] = newValue.buildingName();
                 dropdown.getEditor().setText(newValue.buildingName());
-                dropdown.getItems().setAll(availableBuildings);
             } finally {
                 updatingEditor[0] = false;
             }
         });
-
-        // The popup commits through the selection model. Mirror that commit
-        // back into the editor after JavaFX finishes its skin event sequence.
-        dropdown.getSelectionModel().selectedItemProperty().addListener(
-                (observable, oldValue, newValue) -> {
-                    if (newValue == null) {
-                        return;
-                    }
-                    Platform.runLater(() -> {
-                        updatingEditor[0] = true;
-                        try {
-                            lastEditorText[0] = newValue.buildingName();
-                            dropdown.getEditor().setText(lastEditorText[0]);
-                        } finally {
-                            updatingEditor[0] = false;
-                        }
-                    });
-                });
 
         dropdown.getEditor().textProperty().addListener((observable, oldText, newText) -> {
             if (updatingEditor[0]) {
@@ -251,7 +247,7 @@ public class DashboardController {
                     && !selected.buildingName().equalsIgnoreCase(query)) {
                 dropdown.setValue(null);
             }
-            filterDropdownItems(dropdown, query);
+            filterDropdownItems(filteredItems, query);
             if (dropdown.getEditor().isFocused()) {
                 Platform.runLater(() -> {
                     if (dropdown.getEditor().isFocused()) {
@@ -278,16 +274,8 @@ public class DashboardController {
 
         // Filter when the popup opens as well, so the arrow and keyboard
         // autocomplete always show the same matching node list.
-        dropdown.setOnShowing(event -> filterDropdownItems(
-                dropdown, dropdown.getEditor().getText()));
-        dropdown.setOnShown(event -> Platform.runLater(() -> {
-            // The JavaFX skin may select row zero after the popup is shown.
-            // Keep the popup open without committing that row implicitly.
-            if (!(dropdown.getValue() instanceof Building)) {
-                dropdown.getSelectionModel().clearSelection();
-                dropdown.setValue(null);
-            }
-        }));
+        dropdown.setOnShowing(event -> filterDropdownItems(filteredItems,
+                dropdown.getValue() instanceof Building ? "" : dropdown.getEditor().getText()));
 
         // Pressing Enter chooses an exact match, or the only/first filtered
         // result, making keyboard search work as well as mouse selection.
@@ -300,8 +288,6 @@ public class DashboardController {
             event.consume();
         });
 
-        dropdown.setOnAction(event -> commitEditorSelection(dropdown));
-
         dropdown.setOnHidden(event -> {
             updatingEditor[0] = true;
             try {
@@ -310,28 +296,19 @@ public class DashboardController {
                     lastEditorText[0] = building.buildingName();
                 }
                 dropdown.getEditor().setText(lastEditorText[0]);
-                dropdown.getItems().setAll(availableBuildings);
+                filteredItems.setPredicate(building -> true);
             } finally {
                 updatingEditor[0] = false;
             }
         });
     }
 
-    private void filterDropdownItems(ComboBox<Building> dropdown, String text) {
+    private void filterDropdownItems(FilteredList<Building> filteredItems, String text) {
         String query = text == null ? "" : text.trim().toLowerCase(Locale.ROOT);
-        Object currentValue = dropdown.getValue();
-        boolean hasExplicitSelection = currentValue instanceof Building;
-        dropdown.getItems().setAll(availableBuildings.stream()
-                .filter(building -> query.isEmpty()
+        filteredItems.setPredicate(building ->
+                query.isEmpty()
                         || building.buildingName().toLowerCase(Locale.ROOT).startsWith(query)
-                        || building.buildingId().toLowerCase(Locale.ROOT).startsWith(query))
-                .toList());
-        if (!hasExplicitSelection) {
-            // Replacing ComboBox items can implicitly select the first row.
-            // Searching/opening the popup must not choose a route endpoint.
-            dropdown.getSelectionModel().clearSelection();
-            dropdown.setValue(null);
-        }
+                        || building.buildingId().toLowerCase(Locale.ROOT).startsWith(query));
     }
 
     private static void commitEditorSelection(ComboBox<Building> dropdown) {
@@ -499,7 +476,22 @@ public class DashboardController {
     }
 
     private static ListCell<Building> createBuildingCell() {
+        return createBuildingCell(null);
+    }
+
+    private static ListCell<Building> createBuildingCell(Consumer<Building> onClick) {
         return new ListCell<>() {
+            {
+                if (onClick != null) {
+                    addEventFilter(MouseEvent.MOUSE_RELEASED, event -> {
+                        if (!isEmpty() && event.getButton() == MouseButton.PRIMARY) {
+                            onClick.accept(getItem());
+                            event.consume();
+                        }
+                    });
+                }
+            }
+
             @Override
             protected void updateItem(Building building, boolean empty) {
                 super.updateItem(building, empty);

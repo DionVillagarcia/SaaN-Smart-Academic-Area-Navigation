@@ -980,3 +980,45 @@ from the working dashboard route call path described above.
 - The canvas-specific `DemoRouter` remains in the source tree for the older
   `MainController` path. It operates on `Road` objects from `MapLoader`; it is not
   the class called by the active dashboard's `onFindRoute()`.
+
+## Work log: sidebar button feedback and test output (2026-12-02)
+
+- Sidebar buttons appeared to disappear on hover/press because the hover and
+  pressed rules used undefined `-app-hover`; the hover rule also changed the text
+  to white. The base rule's misspelled `-fx-backround-color` was left unchanged:
+  correcting it to `-fx-background-color: transparent` made the normal button
+  backgrounds transparent and caused a visual regression.
+- The current CSS change preserves the normal button styling and changes only the
+  hover background to `#3d8bff` and the pressed background to `#2f76c7`, with white
+  text in both states. The dashboard/map background rules were not changed.
+- `mvn -DskipTests package` succeeded. A `mvn test` run completed with 9 tests:
+  all 3 `DijkstraTest` cases passed, while `CampusDataLoaderTest` had 3 errors
+  because `MAIN-ENT` was unknown and 1 route-expectation failure (expected
+  `[GYM, J1, J2, ENGR-G, R3, R2, R1, P1, GH, CAN]`, actual
+  `[GYM, J1, R5, ZONTA, KIOSK, P3, P2, P1, GH, CAN]`). These failures are in
+  routing data/test expectations and are separate from the CSS change. Maven also
+  printed non-fatal OpenJFX effective-model warnings.
+
+## Work log: dashboard dropdown selection (2026-12-02)
+
+- The current-location and destination controls are editable `ComboBox<Building>`
+  controls. Their original search logic rebuilt the ComboBox item list with
+  `setAll()` while filtering and when the value changed, and also copied popup
+  `selectedItem` changes into the editor asynchronously. Popup highlighting is
+  not the same as committing a selection; these updates could disrupt a mouse
+  selection.
+- An initial smaller change to the value/action listeners did not fix the issue
+  and was reverted. The final implementation keeps a stable `FilteredList` for
+  each ComboBox and changes its predicate for name/ID prefix search instead of
+  replacing the popup items. Opening an already-selected dropdown shows all
+  options; hiding it restores the unfiltered list.
+- The final implementation removes the asynchronous highlighted-row-to-editor
+  update and the custom action, shown, and ComboBox mouse-click handlers. A
+  primary mouse release on a non-empty popup cell now explicitly selects the
+  `Building`, updates the editor text and remembered selection under the editor
+  update guard, and hides the popup. This prevents that programmatic text update
+  from being treated as typed search input and reopening the popup. Exact typed
+  IDs/names can still be committed with Enter or when leaving the editor.
+- Validation: the VS Code Problems check reported no errors and `git diff --check`
+  passed. The compiled controller class timestamp matched the edited source. No
+  live UI click test or Maven test run was performed for this dropdown change.

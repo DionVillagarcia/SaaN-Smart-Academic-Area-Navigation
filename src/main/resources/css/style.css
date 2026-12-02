@@ -16,12 +16,13 @@
 }
 
 .nav-button:hover {
-    -fx-background-color: -app-hover;
+    -fx-background-color: #3d8bff;
     -fx-text-fill: white;
 }
 
 .nav-button:pressed {
-    -fx-background-color: derive(-app-hover, -15%);
+    -fx-background-color: #2f76c7;
+    -fx-text-fill: white;
 }
 .nav-button.active {
     -fx-background-color: -app-primary;
