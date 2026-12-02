@@ -3,7 +3,6 @@ CAN,GH,0,both
 GH,P1,2,pathway
 MAIN-ENT,P1,0,both
 MAIN-ENT,R1,0,both
-P1,R1,8,both
 R1,CHAP,10,both
 R1,R2,26,road
 R2,DORM,10,both

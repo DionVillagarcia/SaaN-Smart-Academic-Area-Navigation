@@ -5,6 +5,8 @@ import java.io.BufferedReader;
 import java.io.FileReader;
 import java.io.IOException;
 import java.util.ArrayList;
+import java.util.Set;
+import java.util.LinkedHashSet;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
@@ -26,32 +28,228 @@ public class Search {
     String path = "../resources/data/" + fileName;
 
     return new BufferedReader(new FileReader(path));
+
+    
 }
 
-    public static void main(String[] args) {
+    
+    
+public static void main(String[] args) {
 
-        try {
-            loadBuildings();
-            loadLocations();
+    try {
+        loadBuildings();
+        loadLocations();
 
-            Scanner scanner = new Scanner(System.in);
+        Scanner scanner = new Scanner(System.in);
 
-            System.out.println("===== CAMPUS LOCATION SEARCH :] =====");
-            System.out.print("Enter Building or Room: ");
+        System.out.println("===== CAMPUS LOCATION SEARCH :] =====");
+        System.out.print("Enter Building or Room: ");
 
-            String input = scanner.nextLine().trim();
+        String input = scanner.nextLine().trim();
 
-            if (!nodeExists(input)) {
-                System.out.println("\nLocation does not exist.");
-                return;
+        if (!nodeExists(input)) {
+
+            System.out.println("\nLocation does not exist.");
+
+            String suggestion = suggestLocation(input);
+
+            if (suggestion != null) {
+                System.out.println("Did you mean " + suggestion + "?");
+
+            } else {
+                System.out.println("No suggestions found.");
             }
 
-            searchLocation(input);
+            return;
+        }
 
-        } catch (IOException e) {
-            e.printStackTrace();
+        searchLocation(input);
+
+    } catch (IOException e) {
+        e.printStackTrace();
+    }
+}
+
+
+// Finds the closest matching building or room
+    
+
+
+
+public static String suggestLocation(String input) {
+
+    String search = input.trim().toUpperCase();
+
+    Set<String> candidates = new LinkedHashSet<>();
+
+    // PRIORITY 1: Find the CLOSEST building name
+    String bestBuilding = null;
+    int lowestBuildingDistance = Integer.MAX_VALUE;
+
+    for (String buildingName : buildings.values()) {
+
+        String[] inputWords = search.split("[^A-Z0-9]+");
+        String[] buildingWords =
+                buildingName.toUpperCase().split("[^A-Z0-9]+");
+
+        int distance = Integer.MAX_VALUE;
+
+        if (inputWords.length == buildingWords.length) {
+
+            distance = 0;
+
+            for (int i = 0; i < inputWords.length; i++) {
+                distance += levenshteinDistance(
+                    inputWords[i],
+                    buildingWords[i]
+                );
+            }
+
+        } else if (inputWords.length == 1) {
+
+            for (String word : buildingWords) {
+                if (word.length() >= 4) {
+                    distance = Math.min(
+                        distance,
+                        levenshteinDistance(inputWords[0], word)
+                    );
+                }
+            }
+        }
+
+        if (distance < lowestBuildingDistance) {
+            lowestBuildingDistance = distance;
+            bestBuilding = buildingName;
         }
     }
+
+    // Return ONLY after checking every building
+    if (bestBuilding != null && lowestBuildingDistance <= 2) {
+        return bestBuilding;
+    }
+
+
+    // PRIORITY 2: Check exact words in location names
+    for (Location loc : locations) {
+
+        if (matchesSearchTerm(input, loc.locationName)) {
+            return loc.locationName;
+        }
+
+        candidates.add(loc.locationId);
+        candidates.add(loc.room);
+        candidates.add(loc.locationName);
+    }
+
+    // PRIORITY 3: Check remaining candidates
+    String bestMatch = null;
+    int lowestDistance = Integer.MAX_VALUE;
+
+    for (String candidate : candidates) {
+
+        int distance = levenshteinDistance(
+            search,
+            candidate.toUpperCase().trim()
+        );
+
+        if (distance < lowestDistance) {
+            lowestDistance = distance;
+            bestMatch = candidate;
+        }
+    }
+
+    if (bestMatch != null && lowestDistance <= 2) {
+        return bestMatch;
+    }
+
+    return null;
+}
+
+public static String suggestLocation(String input, List<String> candidates) {
+    if (input == null || input.isBlank()) {
+        return null;
+    }
+
+    String search = input.trim().toUpperCase();
+    String bestMatch = null;
+    int lowestDistance = Integer.MAX_VALUE;
+
+    for (String candidate : candidates) {
+        if (candidate == null || candidate.isBlank()) {
+            continue;
+        }
+
+        int distance = levenshteinDistance(search, candidate.trim().toUpperCase());
+        if (distance < lowestDistance) {
+            lowestDistance = distance;
+            bestMatch = candidate;
+        }
+    }
+
+    return lowestDistance <= 2 ? bestMatch : null;
+}
+
+public static boolean matchesSearchTerm(String input, String locationName) {
+
+    String[] searchWords = input.toLowerCase()
+            .split("[^a-zA-Z0-9]+");
+
+    String[] locationWords = locationName.toLowerCase()
+            .split("[^a-zA-Z0-9]+");
+
+    for (String searchWord : searchWords) {
+
+        if (searchWord.isEmpty()) {
+            continue;
+        }
+
+        for (String locationWord : locationWords) {
+
+            if (locationWord.equals(searchWord)) {
+                return true;
+            }
+        }
+    }
+
+    return false;
+}
+
+
+public static int levenshteinDistance(String a, String b) {
+
+    int[][] dp = new int[a.length() + 1][b.length() + 1];
+
+    // Initialize first column
+    for (int i = 0; i <= a.length(); i++) {
+        dp[i][0] = i;
+    }
+
+    // Initialize first row
+    for (int j = 0; j <= b.length(); j++) {
+        dp[0][j] = j;
+    }
+
+    // Calculate minimum edit distance
+    for (int i = 1; i <= a.length(); i++) {
+
+        for (int j = 1; j <= b.length(); j++) {
+
+            int cost = (a.charAt(i - 1) == b.charAt(j - 1))
+                    ? 0 : 1;
+
+            dp[i][j] = Math.min(
+                Math.min(
+                    dp[i - 1][j] + 1,
+                    dp[i][j - 1] + 1
+                ),
+                dp[i - 1][j - 1] + cost
+            );
+        }
+    }
+
+    return dp[a.length()][b.length()];
+}
+
 
     // Loads building.csv
     private static void loadBuildings() throws IOException {
