@@ -67,6 +67,11 @@
     -fx-font-size: 14px;
 }
 
+.route-panel .input-error {
+    -fx-text-fill: #c62828;
+    -fx-font-size: 12px;
+}
+
 .route-panel .route-button {
     -fx-pref-height: 38px;
     -fx-font-size: 14px;

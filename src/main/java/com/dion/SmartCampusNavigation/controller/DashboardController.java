@@ -4,6 +4,7 @@ import com.dion.SmartCampusNavigation.MapCanvas;
 import com.dion.SmartCampusNavigation.MapLoader;
 import com.dion.SmartCampusNavigation.MapNode;
 import com.dion.SmartCampusNavigation.algorithms.Dijkstra;
+import com.dion.SmartCampusNavigation.algorithms.Search;
 import com.dion.SmartCampusNavigation.data.CampusDataLoader;
 import com.dion.SmartCampusNavigation.model.Building;
 import com.dion.SmartCampusNavigation.model.CampusNode;
@@ -42,6 +43,8 @@ public class DashboardController {
     @FXML private Label connectionStatus;
     @FXML private ComboBox<Building> currentLocation;
     @FXML private ComboBox<Building> destination;
+    @FXML private Label currentLocationError;
+    @FXML private Label destinationError;
     @FXML private Button findRoute;
     @FXML private Label routeResult;
 
@@ -147,8 +150,8 @@ public class DashboardController {
         currentLocation.setButtonCell(createBuildingCell());
         destination.setCellFactory(list -> createBuildingCell());
         destination.setButtonCell(createBuildingCell());
-        configureSearchableDropdown(currentLocation, "Search current building...");
-        configureSearchableDropdown(destination, "Search destination...");
+        configureSearchableDropdown(currentLocation, "Search current building...", currentLocationError);
+        configureSearchableDropdown(destination, "Search destination...", destinationError);
         currentLocation.valueProperty().addListener((observable, oldValue, newValue) ->
                 selectedStartId = newValue == null ? null : newValue.buildingId());
         destination.valueProperty().addListener((observable, oldValue, newValue) ->
@@ -180,7 +183,8 @@ public class DashboardController {
         }
     }
 
-    private void configureSearchableDropdown(ComboBox<Building> dropdown, String prompt) {
+    private void configureSearchableDropdown(
+            ComboBox<Building> dropdown, String prompt, Label validationMessage) {
         boolean[] updatingEditor = {false};
         String[] lastEditorText = {""};
         FilteredList<Building> filteredItems = new FilteredList<>(
@@ -194,8 +198,11 @@ public class DashboardController {
             } finally {
                 updatingEditor[0] = false;
             }
+            updateInputSuggestion(dropdown, validationMessage);
             dropdown.hide();
         }));
+        validationMessage.setVisible(false);
+        validationMessage.setManaged(false);
         dropdown.setEditable(true);
         dropdown.setFocusTraversable(true);
         dropdown.setPromptText(prompt);
@@ -234,6 +241,7 @@ public class DashboardController {
             } finally {
                 updatingEditor[0] = false;
             }
+            updateInputSuggestion(dropdown, validationMessage);
         });
 
         dropdown.getEditor().textProperty().addListener((observable, oldText, newText) -> {
@@ -248,6 +256,7 @@ public class DashboardController {
                 dropdown.setValue(null);
             }
             filterDropdownItems(filteredItems, query);
+            updateInputSuggestion(dropdown, validationMessage);
             if (dropdown.getEditor().isFocused()) {
                 Platform.runLater(() -> {
                     if (dropdown.getEditor().isFocused()) {
@@ -378,6 +387,8 @@ public class DashboardController {
 
     @FXML
     private void onFindRoute() {
+        updateInputSuggestion(currentLocation, currentLocationError);
+        updateInputSuggestion(destination, destinationError);
         Building start = resolveBuildingInput(currentLocation);
         Building end = resolveBuildingInput(destination);
         String startId = start != null ? start.buildingId() : selectedStartId;
@@ -473,6 +484,28 @@ public class DashboardController {
                         || building.buildingName().equalsIgnoreCase(input))
                 .findFirst()
                 .orElse(null);
+    }
+
+    private void updateInputSuggestion(ComboBox<Building> dropdown, Label validationMessage) {
+        String input = dropdown.getEditor().getText();
+        if (input == null || input.isBlank() || resolveBuildingInput(dropdown) != null) {
+            validationMessage.setText("");
+            validationMessage.setVisible(false);
+            validationMessage.setManaged(false);
+            return;
+        }
+
+        List<String> candidates = new ArrayList<>();
+        for (Building building : availableBuildings) {
+            candidates.add(building.buildingName());
+            candidates.add(building.buildingId());
+        }
+        String suggestion = Search.suggestLocation(input, candidates);
+        validationMessage.setText(suggestion == null
+                ? "Location not found."
+                : "Location not found. Did you mean " + suggestion + "?");
+        validationMessage.setVisible(true);
+        validationMessage.setManaged(true);
     }
 
     private static ListCell<Building> createBuildingCell() {

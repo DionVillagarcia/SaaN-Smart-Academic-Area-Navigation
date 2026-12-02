@@ -1022,3 +1022,10 @@ from the working dashboard route call path described above.
 - Validation: the VS Code Problems check reported no errors and `git diff --check`
   passed. The compiled controller class timestamp matched the edited source. No
   live UI click test or Maven test run was performed for this dropdown change.
+
+## Work log: route dropdown click follow-up (2026-12-02)
+
+- Reapplied the stable `FilteredList` and popup-cell mouse-release selection to
+  the dashboard dropdowns while preserving inline invalid-location messages.
+- `mvn -q -DskipTests package` and `mvn -q -Dtest=SearchTest test` passed. A live
+  UI click test was not available.
