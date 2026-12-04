@@ -36,7 +36,9 @@ public class DashboardController {
     @FXML private StackPane mapContainer;
     @FXML private Label connectionStatus;
     @FXML private ComboBox<Building> currentLocation;
+    @FXML private Label currentLocationSuggestion;
     @FXML private ComboBox<Building> destination;
+    @FXML private Label destinationSuggestion;
     @FXML private Button findRoute;
     @FXML private Label routeResult;
 
@@ -142,8 +144,9 @@ public class DashboardController {
         currentLocation.setButtonCell(createBuildingCell());
         destination.setCellFactory(list -> createBuildingCell());
         destination.setButtonCell(createBuildingCell());
-        configureSearchableDropdown(currentLocation, "Search current building...");
-        configureSearchableDropdown(destination, "Search destination...");
+        configureSearchableDropdown(
+                currentLocation, currentLocationSuggestion, "Search current building...");
+        configureSearchableDropdown(destination, destinationSuggestion, "Search destination...");
         currentLocation.valueProperty().addListener((observable, oldValue, newValue) ->
                 selectedStartId = newValue == null ? null : newValue.buildingId());
         destination.valueProperty().addListener((observable, oldValue, newValue) ->
@@ -175,7 +178,8 @@ public class DashboardController {
         }
     }
 
-    private void configureSearchableDropdown(ComboBox<Building> dropdown, String prompt) {
+    private void configureSearchableDropdown(
+            ComboBox<Building> dropdown, Label suggestion, String prompt) {
         boolean[] updatingEditor = {false};
         String[] lastEditorText = {""};
         dropdown.setEditable(true);
@@ -213,6 +217,7 @@ public class DashboardController {
             if (newValue == null || updatingEditor[0]) {
                 return;
             }
+            setSuggestion(suggestion, null);
             updatingEditor[0] = true;
             try {
                 dropdown.getEditor().setText(newValue.buildingName());
@@ -234,6 +239,7 @@ public class DashboardController {
                         try {
                             lastEditorText[0] = newValue.buildingName();
                             dropdown.getEditor().setText(lastEditorText[0]);
+                            setSuggestion(suggestion, null);
                         } finally {
                             updatingEditor[0] = false;
                         }
@@ -246,6 +252,7 @@ public class DashboardController {
             }
             String query = newText == null ? "" : newText.trim().toLowerCase(Locale.ROOT);
             lastEditorText[0] = newText == null ? "" : newText;
+            updateSuggestion(suggestion, newText);
             Building selected = selectedBuilding(dropdown);
             if (selected != null
                     && !selected.buildingName().equalsIgnoreCase(query)) {
@@ -308,6 +315,9 @@ public class DashboardController {
                 Object value = dropdown.getValue();
                 if (value instanceof Building building) {
                     lastEditorText[0] = building.buildingName();
+                    setSuggestion(suggestion, null);
+                } else {
+                    updateSuggestion(suggestion, lastEditorText[0]);
                 }
                 dropdown.getEditor().setText(lastEditorText[0]);
                 dropdown.getItems().setAll(availableBuildings);
@@ -315,6 +325,79 @@ public class DashboardController {
                 updatingEditor[0] = false;
             }
         });
+    }
+
+    private void updateSuggestion(Label label, String query) {
+        String buildingName = suggestedBuildingName(query, availableBuildings);
+        setSuggestion(label, buildingName == null ? null : "Did you mean " + buildingName);
+    }
+
+    private static void setSuggestion(Label label, String text) {
+        boolean hasSuggestion = text != null && !text.isBlank();
+        label.setText(hasSuggestion ? text : "");
+        label.setVisible(hasSuggestion);
+        label.setManaged(hasSuggestion);
+    }
+
+    static String suggestedBuildingName(String query, List<Building> buildings) {
+        if (query == null || query.isBlank()) {
+            return null;
+        }
+        String normalizedQuery = query.trim().toLowerCase(Locale.ROOT);
+        int threshold = Math.max(1, Math.min(2, normalizedQuery.length() / 5));
+        Building closest = null;
+        int closestDistance = Integer.MAX_VALUE;
+        for (Building building : buildings) {
+            String name = building.buildingName().trim();
+            String normalizedName = name.toLowerCase(Locale.ROOT);
+            String normalizedId = building.buildingId().toLowerCase(Locale.ROOT);
+            if (normalizedName.startsWith(normalizedQuery)
+                    || normalizedId.startsWith(normalizedQuery)
+                    || List.of(normalizedName.split("\\s+")).stream()
+                            .anyMatch(word -> word.startsWith(normalizedQuery))) {
+                return null;
+            }
+            int distance = editDistance(normalizedQuery, normalizedName);
+            for (String word : normalizedName.split("\\s+")) {
+                distance = Math.min(distance, editDistance(normalizedQuery, word));
+                int minPrefixLength = Math.max(1, normalizedQuery.length() - threshold);
+                int maxPrefixLength = Math.min(
+                        word.length(), normalizedQuery.length() + threshold);
+                for (int prefixLength = minPrefixLength;
+                        prefixLength <= maxPrefixLength;
+                        prefixLength++) {
+                    distance = Math.min(
+                            distance,
+                            editDistance(normalizedQuery, word.substring(0, prefixLength)));
+                }
+            }
+            if (distance < closestDistance) {
+                closest = building;
+                closestDistance = distance;
+            }
+        }
+        return closest != null && closestDistance <= threshold
+                ? closest.buildingName()
+                : null;
+    }
+
+    private static int editDistance(String first, String second) {
+        int[] previous = new int[second.length() + 1];
+        for (int j = 0; j <= second.length(); j++) {
+            previous[j] = j;
+        }
+        for (int i = 1; i <= first.length(); i++) {
+            int[] current = new int[second.length() + 1];
+            current[0] = i;
+            for (int j = 1; j <= second.length(); j++) {
+                int substitutionCost = first.charAt(i - 1) == second.charAt(j - 1) ? 0 : 1;
+                current[j] = Math.min(
+                        Math.min(current[j - 1] + 1, previous[j] + 1),
+                        previous[j - 1] + substitutionCost);
+            }
+            previous = current;
+        }
+        return previous[second.length()];
     }
 
     private void filterDropdownItems(ComboBox<Building> dropdown, String text) {
