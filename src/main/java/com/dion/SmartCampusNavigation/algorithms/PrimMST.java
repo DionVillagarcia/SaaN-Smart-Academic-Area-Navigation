@@ -1,5 +1,7 @@
 package com.dion.SmartCampusNavigation.algorithms;
 
+import com.dion.SmartCampusNavigation.graph.Graph;
+
 import java.util.*;
 import java.io.*;
 
@@ -532,5 +534,43 @@ public class PrimMST {
         } finally {
             scanner.close();
         }
+    }
+
+    public record RouteResult(MSTResult mst, List<Edge> path, double routeDistance) {
+    }
+
+    /** Builds an MST over weighted campus graph edges and extracts the path between endpoints. */
+    public static RouteResult findRoute(
+            Graph campusGraph,
+            String startNode,
+            String destinationNode) {
+        if (campusGraph == null || startNode == null || destinationNode == null) {
+            throw new IllegalArgumentException("Graph, start node, and destination node are required.");
+        }
+        List<Edge> uniqueEdges = new ArrayList<>();
+        Set<String> seenPairs = new HashSet<>();
+        for (String nodeId : campusGraph.nodeIds()) {
+            for (com.dion.SmartCampusNavigation.model.Edge graphEdge : campusGraph.outgoingEdges(nodeId)) {
+                if (graphEdge.distance() == null) {
+                    continue;
+                }
+                String a = graphEdge.fromNodeId();
+                String b = graphEdge.toNodeId();
+                String pairKey = a.compareTo(b) <= 0 ? a + "\0" + b : b + "\0" + a;
+                if (seenPairs.add(pairKey)) {
+                    uniqueEdges.add(new Edge(a, b, graphEdge.distance()));
+                }
+            }
+        }
+        MSTResult mst = findMST(campusGraph.nodeIds(), uniqueEdges, startNode);
+        if (startNode.equals(destinationNode)) {
+            return new RouteResult(mst, List.of(), 0.0);
+        }
+        List<Edge> path = findMSTPath(mst, startNode, destinationNode);
+        double routeDistance = 0.0;
+        for (Edge edge : path) {
+            routeDistance += edge.weight;
+        }
+        return new RouteResult(mst, path, routeDistance);
     }
 }

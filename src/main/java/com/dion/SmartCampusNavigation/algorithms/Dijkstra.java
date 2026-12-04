@@ -23,11 +23,11 @@ public class Dijkstra {
             Mode.WALKING, Map.of(
                     Edge.RoadType.PATHWAY, 1.0,
                     Edge.RoadType.BOTH, 1.0,
-                    Edge.RoadType.ROAD, 1.5),
+                    Edge.RoadType.ROAD, 2.0),
             Mode.VEHICLE, Map.of(
                     Edge.RoadType.ROAD, 1.0,
                     Edge.RoadType.BOTH, 1.0,
-                    Edge.RoadType.PATHWAY, 3.0));
+                    Edge.RoadType.PATHWAY, 5.0));
 
     public record Path(List<String> nodeIds, double realDistanceMeters, double weightedCost) {
         public Path {

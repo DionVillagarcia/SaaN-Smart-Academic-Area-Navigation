@@ -12,9 +12,23 @@ import javafx.scene.control.Alert;
 public class HomeController {
     @FXML
     private void onNavigate(ActionEvent event) {
+        loadView(event, "/fxml/dashboard.fxml", "The dashboard could not be opened");
+    }
+
+    @FXML
+    private void onAbout(ActionEvent event) {
+        loadView(event, "/fxml/about.fxml", "The about page could not be opened");
+    }
+
+    @FXML
+    private void onHome(ActionEvent event) {
+        loadView(event, "/fxml/main.fxml", "The home screen could not be opened");
+    }
+
+    private void loadView(ActionEvent event, String resource, String errorHeader) {
         try {
-            Parent dashboard = FXMLLoader.load(getClass().getResource("/fxml/dashboard.fxml"));
-            ((Node) event.getSource()).getScene().setRoot(dashboard);
+            Parent view = FXMLLoader.load(getClass().getResource(resource));
+            ((Node) event.getSource()).getScene().setRoot(view);
         } catch (IOException | RuntimeException exception) {
             Throwable cause = exception;
             while (cause.getCause() != null) {
@@ -22,15 +36,9 @@ public class HomeController {
             }
             Alert alert = new Alert(Alert.AlertType.ERROR);
             alert.setTitle("Navigation error");
-            alert.setHeaderText("The dashboard could not be opened");
+            alert.setHeaderText(errorHeader);
             alert.setContentText(cause.getMessage() == null ? cause.toString() : cause.getMessage());
             alert.showAndWait();
         }
-    }
-
-    @FXML
-    private void onHelp(ActionEvent event) throws IOException {
-        Parent help = FXMLLoader.load(getClass().getResource("/fxml/help.fxml"));
-        ((Node) event.getSource()).getScene().setRoot(help);
     }
 }

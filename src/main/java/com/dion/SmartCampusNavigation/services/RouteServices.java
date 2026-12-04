@@ -1,6 +1,7 @@
 package com.dion.SmartCampusNavigation.services;
 
 import com.dion.SmartCampusNavigation.algorithms.Dijkstra;
+import com.dion.SmartCampusNavigation.algorithms.Greedy;
 import com.dion.SmartCampusNavigation.data.CampusDataLoader;
 import com.dion.SmartCampusNavigation.graph.Graph;
 import com.dion.SmartCampusNavigation.model.Building;
@@ -145,8 +146,7 @@ public final class RouteServices {
         return findRoute(startBuildingId, destinationBuildingId, mode);
     }
 
-    public Dijkstra.Path findGraphRoute(String startNodeId, String destinationNodeId, Dijkstra.Mode mode)
-            throws SQLException {
+    public Graph loadGraph() throws SQLException {
         Graph graph = new Graph();
         try (Connection connection = dataLoader.openConnection()) {
             try (Statement statement = connection.createStatement();
@@ -180,6 +180,12 @@ public final class RouteServices {
                 }
             }
         }
+        return graph;
+    }
+
+    public Dijkstra.Path findGraphRoute(String startNodeId, String destinationNodeId, Dijkstra.Mode mode)
+            throws SQLException {
+        Graph graph = loadGraph();
         return new Dijkstra().findShortestPath(graph, startNodeId, destinationNodeId, mode);
     }
 
@@ -197,6 +203,18 @@ public final class RouteServices {
     public Dijkstra.Path findRoute(String startId, String destinationId, Dijkstra.Mode mode)
             throws SQLException {
         return findGraphRoute(resolveBuildingId(startId), resolveBuildingId(destinationId), mode);
+    }
+
+    /**
+     * Finds the fastest path between two nodes using the greedy algorithm.
+     * The result is identical regardless of walking or vehicle mode because
+     * the greedy algorithm uses raw real-world edge distances with no
+     * mode-based multipliers.
+     */
+    public Greedy.Path findFastRoute(String startNodeId, String destinationNodeId)
+            throws SQLException {
+        Graph graph = loadGraph();
+        return Greedy.findFastestPath(graph, startNodeId, destinationNodeId);
     }
 
     private String resolveBuildingId(String buildingOrLocationId) throws SQLException {

@@ -4,10 +4,12 @@ import com.dion.SmartCampusNavigation.MapCanvas;
 import com.dion.SmartCampusNavigation.MapLoader;
 import com.dion.SmartCampusNavigation.MapNode;
 import com.dion.SmartCampusNavigation.algorithms.Dijkstra;
+import com.dion.SmartCampusNavigation.algorithms.Greedy;
 import com.dion.SmartCampusNavigation.algorithms.Search;
 import com.dion.SmartCampusNavigation.data.CampusDataLoader;
 import com.dion.SmartCampusNavigation.model.Building;
 import com.dion.SmartCampusNavigation.model.CampusNode;
+import com.dion.SmartCampusNavigation.services.RouteSelectionState;
 import com.dion.SmartCampusNavigation.services.RouteServices;
 import javafx.event.ActionEvent;
 import javafx.application.Platform;
@@ -21,6 +23,8 @@ import javafx.scene.control.Button;
 import javafx.scene.control.ComboBox;
 import javafx.scene.control.Label;
 import javafx.scene.control.ListCell;
+import javafx.scene.control.ToggleButton;
+import javafx.scene.control.ToggleGroup;
 import javafx.util.StringConverter;
 import javafx.scene.control.Tooltip;
 import javafx.scene.layout.StackPane;
@@ -45,7 +49,10 @@ public class DashboardController {
     @FXML private ComboBox<Building> destination;
     @FXML private Label currentLocationError;
     @FXML private Label destinationError;
+    @FXML private ToggleButton walkingModeButton;
+    @FXML private ToggleButton vehicleModeButton;
     @FXML private Button findRoute;
+    @FXML private Button fastRoute;
     @FXML private Label routeResult;
 
     private MapCanvas map;
@@ -71,28 +78,9 @@ public class DashboardController {
     }
 
     @FXML
-    private void onDijkstra(ActionEvent event) throws IOException {
-        navigate(event, "/fxml/DijkstraAlgo.fxml");
-    }
-
-    @FXML
-    private void onBfs(ActionEvent event) throws IOException {
-        navigate(event, "/fxml/BFSAlgo.fxml");
-    }
-
-    @FXML
-    private void onDfs(ActionEvent event) throws IOException {
-        navigate(event, "/fxml/DFSAlgo.fxml");
-    }
-
-    @FXML
-    private void onHelp(ActionEvent event) throws IOException {
-        navigate(event, "/fxml/help.fxml");
-    }
-
-    @FXML
-    private void onSettings(ActionEvent event) throws IOException {
-        navigate(event, "/fxml/settings.fxml");
+    private void onAlgorithm(ActionEvent event) throws IOException {
+        syncRouteSelectionState();
+        navigate(event, "/fxml/algorithms.fxml");
     }
 
     private static void navigate(ActionEvent event, String resource) throws IOException {
@@ -152,15 +140,52 @@ public class DashboardController {
         destination.setButtonCell(createBuildingCell());
         configureSearchableDropdown(currentLocation, "Search current building...", currentLocationError);
         configureSearchableDropdown(destination, "Search destination...", destinationError);
-        currentLocation.valueProperty().addListener((observable, oldValue, newValue) ->
-                selectedStartId = newValue == null ? null : newValue.buildingId());
-        destination.valueProperty().addListener((observable, oldValue, newValue) ->
-                selectedDestinationId = newValue == null ? null : newValue.buildingId());
+        currentLocation.valueProperty().addListener((observable, oldValue, newValue) -> {
+            selectedStartId = newValue == null ? null : newValue.buildingId();
+            if (newValue != null) {
+                RouteSelectionState.setStart(newValue.buildingId(), newValue.buildingName());
+            }
+        });
+        destination.valueProperty().addListener((observable, oldValue, newValue) -> {
+            selectedDestinationId = newValue == null ? null : newValue.buildingId();
+            if (newValue != null) {
+                RouteSelectionState.setDestination(newValue.buildingId(), newValue.buildingName());
+            }
+        });
         findRoute.setDisable(!connected);
+        fastRoute.setDisable(!connected);
+        configureTravelModeButtons(connected);
 
         Map<String, String> names = new HashMap<>(buildingNames);
         routeOptions.forEach(building -> names.put(building.buildingId(), building.buildingName()));
         buildingNames = Map.copyOf(names);
+        restorePreviousRouteSelection(connected);
+    }
+
+    private void configureTravelModeButtons(boolean connected) {
+        ToggleGroup modeGroup = new ToggleGroup();
+        walkingModeButton.setToggleGroup(modeGroup);
+        vehicleModeButton.setToggleGroup(modeGroup);
+        walkingModeButton.setDisable(!connected);
+        vehicleModeButton.setDisable(!connected);
+        walkingModeButton.setSelected(RouteSelectionState.getMode() != Dijkstra.Mode.VEHICLE);
+        vehicleModeButton.setSelected(RouteSelectionState.getMode() == Dijkstra.Mode.VEHICLE);
+        modeGroup.selectedToggleProperty().addListener((observable, previous, selected) -> {
+            if (selected == null) {
+                modeGroup.selectToggle(previous == null ? walkingModeButton : previous);
+                return;
+            }
+            RouteSelectionState.setMode(selectedMode());
+            if (connected && selectedStartId != null && selectedDestinationId != null) {
+                onFindRoute();
+            }
+        });
+    }
+
+    private Dijkstra.Mode selectedMode() {
+        return vehicleModeButton != null && vehicleModeButton.isSelected()
+                ? Dijkstra.Mode.VEHICLE
+                : Dijkstra.Mode.WALKING;
     }
 
     private void initializeMap() {
@@ -356,6 +381,8 @@ public class DashboardController {
             }
             clearBuilding(destination);
             selectedDestinationId = null;
+            RouteSelectionState.setStart(node.id(), selected.buildingName());
+            RouteSelectionState.clearDestination();
             map.clearSelection();
             map.setStartNode(node);
             routeResult.setText("Current location: " + selected.buildingName()
@@ -370,7 +397,55 @@ public class DashboardController {
             destination.setValue(null);
             selectedDestinationId = node.id();
         }
+        RouteSelectionState.setDestination(node.id(), selected.buildingName());
         onFindRoute();
+    }
+
+    private void syncRouteSelectionState() {
+        Building start = resolveBuildingInput(currentLocation);
+        Building end = resolveBuildingInput(destination);
+        String startId = start != null ? start.buildingId() : selectedStartId;
+        String endId = end != null ? end.buildingId() : selectedDestinationId;
+        String startName = start != null
+                ? start.buildingName()
+                : (startId == null ? null : buildingNames.getOrDefault(startId, startId));
+        String endName = end != null
+                ? end.buildingName()
+                : (endId == null ? null : buildingNames.getOrDefault(endId, endId));
+        RouteSelectionState.setRoute(startId, startName, endId, endName);
+        RouteSelectionState.setMode(selectedMode());
+    }
+
+    private void restorePreviousRouteSelection(boolean connected) {
+        boolean isVehicle = RouteSelectionState.getMode() == Dijkstra.Mode.VEHICLE;
+        walkingModeButton.setSelected(!isVehicle);
+        vehicleModeButton.setSelected(isVehicle);
+        String savedStartId = RouteSelectionState.getStartNodeId();
+        String savedDestId = RouteSelectionState.getDestinationNodeId();
+        if (savedStartId != null) {
+            Building startBuilding = findOptionById(savedStartId);
+            if (startBuilding != null) {
+                selectBuilding(currentLocation, startBuilding);
+            }
+            selectedStartId = savedStartId;
+        }
+        if (savedDestId != null) {
+            Building destBuilding = findOptionById(savedDestId);
+            if (destBuilding != null) {
+                selectBuilding(destination, destBuilding);
+            }
+            selectedDestinationId = savedDestId;
+        }
+        if (connected && savedStartId != null && savedDestId != null) {
+            onFindRoute();
+        }
+    }
+
+    private Building findOptionById(String nodeId) {
+        return availableBuildings.stream()
+                .filter(building -> building.buildingId().equals(nodeId))
+                .findFirst()
+                .orElse(null);
     }
 
     private static void selectBuilding(ComboBox<Building> dropdown, Building building) {
@@ -393,6 +468,11 @@ public class DashboardController {
         Building end = resolveBuildingInput(destination);
         String startId = start != null ? start.buildingId() : selectedStartId;
         String endId = end != null ? end.buildingId() : selectedDestinationId;
+        RouteSelectionState.setRoute(
+                startId,
+                startId == null ? null : buildingNames.getOrDefault(startId, startId),
+                endId,
+                endId == null ? null : buildingNames.getOrDefault(endId, endId));
         if (startId == null || endId == null) {
             routeResult.setText("Select both a current building and a destination.");
             return;
@@ -411,8 +491,10 @@ public class DashboardController {
             }
             // The database graph is the routing source of truth. IDs selected
             // from the map can therefore be junctions as well as buildings.
+            Dijkstra.Mode mode = selectedMode();
+            RouteSelectionState.setMode(mode);
             Dijkstra.Path route = routeServices.findGraphRoute(
-                    startId, endId, Dijkstra.Mode.WALKING);
+                    startId, endId, mode);
             if (!route.isReachable()) {
                 map.setRoute(List.of());
                 routeResult.setText("No route found between those buildings.");
@@ -434,8 +516,10 @@ public class DashboardController {
                     .collect(Collectors.joining(" -> "));
             String startName = buildingNames.getOrDefault(startId, startId);
             String destinationName = buildingNames.getOrDefault(endId, endId);
+            String modeLabel = mode == Dijkstra.Mode.VEHICLE ? "Vehicle" : "Walking";
             routeResult.setText("From: " + startName + "\n"
                     + "To: " + destinationName + "\n"
+                    + "Mode: " + modeLabel + "\n"
                     + "Distance: " + String.format(java.util.Locale.ROOT, "%.1f m",
                     route.realDistanceMeters()) + "\n"
                     + "Route: " + pathText);
@@ -445,6 +529,74 @@ public class DashboardController {
         } catch (RuntimeException exception) {
             map.setRoute(List.of());
             routeResult.setText("Unable to find route: " + rootMessage(exception));
+        }
+    }
+
+    @FXML
+    private void onFindFastRoute() {
+        updateInputSuggestion(currentLocation, currentLocationError);
+        updateInputSuggestion(destination, destinationError);
+        Building start = resolveBuildingInput(currentLocation);
+        Building end = resolveBuildingInput(destination);
+        String startId = start != null ? start.buildingId() : selectedStartId;
+        String endId = end != null ? end.buildingId() : selectedDestinationId;
+        RouteSelectionState.setRoute(
+                startId,
+                startId == null ? null : buildingNames.getOrDefault(startId, startId),
+                endId,
+                endId == null ? null : buildingNames.getOrDefault(endId, endId));
+        if (startId == null || endId == null) {
+            routeResult.setText("Select both a current building and a destination.");
+            return;
+        }
+        if (map == null) {
+            routeResult.setText("Map is still loading. Please try again in a moment.");
+            return;
+        }
+        map.setStartNode(mapNodes.get(startId));
+        map.setEndNode(mapNodes.get(endId));
+        try {
+            if (!routeServices.testConnection()) {
+                map.setRoute(List.of());
+                routeResult.setText("SQLite connection check failed.");
+                return;
+            }
+            // The greedy algorithm ignores walking/vehicle mode and uses raw
+            // real-world distance, so the result is the fastest path either way.
+            Greedy.Path route = routeServices.findFastRoute(startId, endId);
+            if (!route.isReachable()) {
+                map.setRoute(List.of());
+                routeResult.setText("No fast route found between those buildings.");
+                return;
+            }
+            List<MapNode> mapRoute = new ArrayList<>();
+            for (String nodeId : route.nodeIds()) {
+                MapNode node = mapNodes.get(nodeId);
+                if (node == null) {
+                    map.setRoute(List.of());
+                    routeResult.setText("Map data is missing route node: " + nodeId);
+                    return;
+                }
+                mapRoute.add(node);
+            }
+            map.setRoute(mapRoute);
+            String pathText = route.nodeIds().stream()
+                    .map(nodeId -> buildingNames.getOrDefault(nodeId, nodeId))
+                    .collect(Collectors.joining(" -> "));
+            String startName = buildingNames.getOrDefault(startId, startId);
+            String destinationName = buildingNames.getOrDefault(endId, endId);
+            routeResult.setText("From: " + startName + "\n"
+                    + "To: " + destinationName + "\n"
+                    + "Mode: Fast (greedy, ignores walking/vehicle)\n"
+                    + "Distance: " + String.format(java.util.Locale.ROOT, "%.1f m",
+                    route.realDistanceMeters()) + "\n"
+                    + "Route: " + pathText);
+        } catch (SQLException exception) {
+            map.setRoute(List.of());
+            routeResult.setText("Unable to find fast route: " + exception.getMessage());
+        } catch (RuntimeException exception) {
+            map.setRoute(List.of());
+            routeResult.setText("Unable to find fast route: " + rootMessage(exception));
         }
     }
 
