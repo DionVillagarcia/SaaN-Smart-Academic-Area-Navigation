@@ -5,9 +5,9 @@
 <?import javafx.scene.control.Button?>
 <?import javafx.scene.control.ComboBox?>
 <?import javafx.scene.control.Label?>
-<?import javafx.scene.control.MenuButton?>
-<?import javafx.scene.control.MenuItem?>
+<?import javafx.scene.control.ToggleButton?>
 <?import javafx.scene.layout.BorderPane?>
+<?import javafx.scene.layout.HBox?>
 <?import javafx.scene.layout.Region?>
 <?import javafx.scene.layout.StackPane?>
 <?import javafx.scene.layout.VBox?>
@@ -37,16 +37,7 @@
             </VBox>
             <Region layoutX="22.0" layoutY="215.0" maxHeight="-Infinity" prefHeight="170.0" prefWidth="196.0" />
             <Button fx:id="btnDashboard" maxWidth="1.7976931348623157E308" mnemonicParsing="false" prefHeight="40.0" styleClass="nav-button" text="Dashboard" onAction="#onDashboard" />
-            <MenuButton fx:id="menuAlgorithm" maxWidth="1.7976931348623157E308" mnemonicParsing="false" prefHeight="40.0" styleClass="nav-menu" text="Algorithm">
-               <items>
-                  <MenuItem fx:id="itemDijkstra" mnemonicParsing="false" text="Dijkstra's Algorithm" onAction="#onDijkstra" />
-                  <MenuItem fx:id="itemAStar" mnemonicParsing="false" text="BFS" onAction="#onBfs" />
-                  <MenuItem fx:id="itemAStar1" mnemonicParsing="false" text="DFS" onAction="#onDfs" />
-               </items>
-            </MenuButton>
-            <Region layoutX="22.0" layoutY="459.0" maxHeight="-Infinity" prefHeight="100.0" prefWidth="196.0" />
-            <Button maxWidth="1.7976931348623157E308" mnemonicParsing="false" prefHeight="40.0" styleClass="nav-button" text="Help" onAction="#onHelp" />
-            <Button maxWidth="1.7976931348623157E308" mnemonicParsing="false" prefHeight="40.0" styleClass="nav-button" text="Settings" onAction="#onSettings" />
+            <Button fx:id="btnAlgorithm" maxWidth="1.7976931348623157E308" mnemonicParsing="false" prefHeight="40.0" styleClass="nav-button" text="Algorithm" onAction="#onAlgorithm" />
          </children>
       </VBox>
    </left>
@@ -55,7 +46,7 @@
    <center>
       <StackPane fx:id="mapContainer" alignment="BOTTOM_LEFT">
          <children>
-            <VBox alignment="TOP_LEFT" maxHeight="520.0" maxWidth="390.0" pickOnBounds="true" prefWidth="370.0" spacing="8.0" styleClass="route-panel">
+            <VBox alignment="TOP_LEFT" maxHeight="620.0" maxWidth="390.0" pickOnBounds="true" prefWidth="370.0" spacing="8.0" styleClass="route-panel">
                <padding>
                   <Insets bottom="16.0" left="16.0" right="16.0" top="16.0" />
                </padding>
@@ -64,11 +55,19 @@
                   <Label text="Choose a current location and destination, or click two map nodes." styleClass="route-help" wrapText="true" />
                   <Label text="Current location" styleClass="field-label" />
                   <ComboBox fx:id="currentLocation" editable="true" focusTraversable="true" maxWidth="1.7976931348623157E308" promptText="Search current building..." styleClass="route-combo" />
-                  <Label fx:id="currentLocationSuggestion" managed="false" visible="false" styleClass="suggestion-label" />
+                  <Label fx:id="currentLocationError" styleClass="input-error" managed="false" visible="false" wrapText="true" />
                   <Label text="Destination" styleClass="field-label" />
                   <ComboBox fx:id="destination" editable="true" focusTraversable="true" maxWidth="1.7976931348623157E308" promptText="Search destination..." styleClass="route-combo" />
-                  <Label fx:id="destinationSuggestion" managed="false" visible="false" styleClass="suggestion-label" />
+                  <Label fx:id="destinationError" styleClass="input-error" managed="false" visible="false" wrapText="true" />
+                  <Label text="Travel mode" styleClass="field-label" />
+                  <HBox spacing="8.0">
+                     <children>
+                        <ToggleButton fx:id="walkingModeButton" maxWidth="1.7976931348623157E308" selected="true" text="Walking" styleClass="mode-button" HBox.hgrow="ALWAYS" />
+                        <ToggleButton fx:id="vehicleModeButton" maxWidth="1.7976931348623157E308" text="Vehicle" styleClass="mode-button" HBox.hgrow="ALWAYS" />
+                     </children>
+                  </HBox>
                   <Button fx:id="findRoute" maxWidth="1.7976931348623157E308" onAction="#onFindRoute" text="Find shortest route" styleClass="route-button" />
+                  <Button fx:id="fastRoute" maxWidth="1.7976931348623157E308" onAction="#onFindFastRoute" text="Fast route (greedy)" styleClass="fast-button" />
                   <Label fx:id="routeResult" maxWidth="1.7976931348623157E308" text="Choose buildings to find a shortest route." styleClass="route-result" wrapText="true" />
                </children>
                <StackPane.margin>

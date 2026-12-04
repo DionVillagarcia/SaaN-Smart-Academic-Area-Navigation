@@ -16,12 +16,13 @@
 }
 
 .nav-button:hover {
-    -fx-background-color: -app-hover;
+    -fx-background-color: #3d8bff;
     -fx-text-fill: white;
 }
 
 .nav-button:pressed {
-    -fx-background-color: derive(-app-hover, -15%);
+    -fx-background-color: #2f76c7;
+    -fx-text-fill: white;
 }
 .nav-button.active {
     -fx-background-color: -app-primary;
@@ -71,6 +72,11 @@
     -fx-font-size: 14px;
 }
 
+.route-panel .input-error {
+    -fx-text-fill: #c62828;
+    -fx-font-size: 12px;
+}
+
 .route-panel .route-button {
     -fx-pref-height: 38px;
     -fx-font-size: 14px;
@@ -84,6 +90,36 @@
     -fx-background-color: #245d9e;
 }
 
+.route-panel .fast-button {
+    -fx-pref-height: 38px;
+    -fx-font-size: 14px;
+    -fx-font-weight: bold;
+    -fx-background-color: #2e9e4f;
+    -fx-text-fill: white;
+    -fx-background-radius: 6px;
+}
+
+.route-panel .fast-button:hover {
+    -fx-background-color: #268242;
+}
+
+.route-panel .mode-button {
+    -fx-pref-height: 34px;
+    -fx-font-size: 13px;
+    -fx-font-weight: bold;
+    -fx-background-color: #eef3f8;
+    -fx-text-fill: #263238;
+    -fx-border-color: #b0bec5;
+    -fx-border-radius: 6px;
+    -fx-background-radius: 6px;
+}
+
+.route-panel .mode-button:selected {
+    -fx-background-color: #2f76c7;
+    -fx-text-fill: white;
+    -fx-border-color: #245d9e;
+}
+
 .route-panel .route-result {
     -fx-background-color: #f1f6fb;
     -fx-border-color: #c5d7e8;
@@ -93,4 +129,33 @@
     -fx-padding: 9px;
     -fx-line-spacing: 3px;
     -fx-font-size: 13px;
+}
+
+.algo-container {
+    -fx-background-color: #f5f7fa;
+}
+
+.algo-page-title {
+    -fx-font-size: 24px;
+    -fx-font-weight: bold;
+    -fx-text-fill: #1f2933;
+}
+
+.algo-route-summary {
+    -fx-font-size: 14px;
+    -fx-text-fill: #3e4c59;
+    -fx-font-weight: bold;
+}
+
+.algo-column-title {
+    -fx-font-size: 16px;
+    -fx-font-weight: bold;
+    -fx-text-fill: #102a43;
+}
+
+.algo-output {
+    -fx-font-family: "Monospaced";
+    -fx-font-size: 12px;
+    -fx-control-inner-background: #ffffff;
+    -fx-text-fill: #1f2933;
 }

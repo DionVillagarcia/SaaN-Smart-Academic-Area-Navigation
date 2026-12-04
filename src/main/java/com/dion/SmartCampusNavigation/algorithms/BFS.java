@@ -1,5 +1,8 @@
 package com.dion.SmartCampusNavigation.algorithms;
 
+import com.dion.SmartCampusNavigation.graph.Graph;
+import com.dion.SmartCampusNavigation.model.Edge;
+
 import java.io.BufferedReader;
 import java.io.FileReader;
 import java.io.IOException;
@@ -378,6 +381,59 @@ public class BFS {
 
         Collections.reverse(path);
 
+        return path;
+    }
+
+    /** Runs BFS over the campus graph, respecting node pass-through rules. */
+    public static List<String> findShortestPath(
+            Graph campusGraph,
+            String start,
+            String destination) {
+        if (campusGraph == null || start == null || destination == null
+                || !campusGraph.containsNode(start)
+                || !campusGraph.containsNode(destination)) {
+            return Collections.emptyList();
+        }
+        if (start.equals(destination)) {
+            return List.of(start);
+        }
+
+        Queue<String> queue = new LinkedList<>();
+        Set<String> visited = new HashSet<>();
+        Map<String, String> parent = new HashMap<>();
+
+        queue.offer(start);
+        visited.add(start);
+
+        while (!queue.isEmpty()) {
+            String current = queue.poll();
+            if (current.equals(destination)) {
+                break;
+            }
+            if (!current.equals(start) && !campusGraph.canPassThrough(current)) {
+                continue;
+            }
+            for (Edge edge : campusGraph.outgoingEdges(current)) {
+                String neighbor = edge.toNodeId();
+                if (!visited.contains(neighbor)) {
+                    visited.add(neighbor);
+                    parent.put(neighbor, current);
+                    queue.offer(neighbor);
+                }
+            }
+        }
+
+        if (!visited.contains(destination)) {
+            return Collections.emptyList();
+        }
+
+        List<String> path = new ArrayList<>();
+        String current = destination;
+        while (current != null) {
+            path.add(current);
+            current = parent.get(current);
+        }
+        Collections.reverse(path);
         return path;
     }
 }

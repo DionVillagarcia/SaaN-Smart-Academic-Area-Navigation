@@ -1,6 +1,6 @@
 building_id,building_name,x,y,width,height,node_x,node_y
-CAN,Canteen,61,32,149,74,,
-GH,Guard House,248,32,150,74,,
+CAN,Canteen,61,10,285,74,320,32
+GH,Guard House,345,10,70,74,380,32
 CHAP,Chapel,623,32,150,74,,
 DORM,Dormitory,623,120,150,74,,
 BLDG-A,Building A,61,181,337,75,,
