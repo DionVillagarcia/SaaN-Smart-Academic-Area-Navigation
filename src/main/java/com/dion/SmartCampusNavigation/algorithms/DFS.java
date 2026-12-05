@@ -1,5 +1,8 @@
 package com.dion.SmartCampusNavigation.algorithms;
 
+import com.dion.SmartCampusNavigation.graph.Graph;
+import com.dion.SmartCampusNavigation.model.Edge;
+
 import java.util.ArrayList;
 import java.util.HashSet;
 import java.util.LinkedHashMap;
@@ -171,5 +174,51 @@ public class DFS {
         }
 
         scanner.close();
+    }
+
+    /** Runs DFS over the campus graph, respecting node pass-through rules. */
+    public static List<String> findPath(Graph campusGraph, String start, String destination) {
+        if (campusGraph == null || start == null || destination == null
+                || !campusGraph.containsNode(start)
+                || !campusGraph.containsNode(destination)) {
+            return List.of();
+        }
+        Set<String> visited = new HashSet<>();
+        List<String> path = new ArrayList<>();
+        if (dfsGraph(campusGraph, start, destination, start, visited, path)) {
+            return List.copyOf(path);
+        }
+        return List.of();
+    }
+
+    private static boolean dfsGraph(
+            Graph campusGraph,
+            String current,
+            String target,
+            String start,
+            Set<String> visited,
+            List<String> path) {
+        visited.add(current);
+        path.add(current);
+
+        if (current.equals(target)) {
+            return true;
+        }
+        if (!current.equals(start) && !campusGraph.canPassThrough(current)) {
+            path.remove(path.size() - 1);
+            return false;
+        }
+
+        for (Edge edge : campusGraph.outgoingEdges(current)) {
+            String neighbor = edge.toNodeId();
+            if (!visited.contains(neighbor)) {
+                if (dfsGraph(campusGraph, neighbor, target, start, visited, path)) {
+                    return true;
+                }
+            }
+        }
+
+        path.remove(path.size() - 1);
+        return false;
     }
 }

@@ -1,6 +1,6 @@
 node_id,node_name,pass_through,x,y
-MAIN-ENT,Gate,false,473,69
-P1,P1,true,435,69
+MAIN-ENT,Gate,false,511,32
+P1,P1,true,435,32
 P2,P2,true,435,218
 P3,P3,true,435,294
 R1,R1,true,511,69

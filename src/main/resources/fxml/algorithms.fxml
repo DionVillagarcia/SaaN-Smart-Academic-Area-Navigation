@@ -1,10 +1,66 @@
 <?xml version="1.0" encoding="UTF-8"?>
 
+<?import javafx.geometry.Insets?>
 <?import javafx.scene.control.Label?>
+<?import javafx.scene.control.TextArea?>
+<?import javafx.scene.layout.BorderPane?>
+<?import javafx.scene.layout.ColumnConstraints?>
+<?import javafx.scene.layout.GridPane?>
+<?import javafx.scene.layout.RowConstraints?>
 <?import javafx.scene.layout.VBox?>
 
-<VBox xmlns="http://javafx.com/javafx"
-      xmlns:fx="http://javafx.com/fxml"
-      alignment="CENTER" spacing="10">
-    <Label text="Smart Campus Navigation"/>
-</VBox>
+<BorderPane prefHeight="768.0" prefWidth="1366.0"
+            xmlns="http://javafx.com/javafx/21"
+            xmlns:fx="http://javafx.com/fxml/1"
+            fx:controller="com.dion.SmartCampusNavigation.controller.AlgorithmController">
+    <left>
+        <fx:include source="sidebar.fxml" />
+    </left>
+    <center>
+        <VBox spacing="14.0" styleClass="algo-container">
+            <padding>
+                <Insets top="20.0" right="20.0" bottom="20.0" left="20.0" />
+            </padding>
+            <children>
+                <VBox spacing="4.0">
+                    <children>
+                        <Label text="Route Algorithms" styleClass="algo-page-title" />
+                        <Label fx:id="routeSummaryLabel"
+                               text="Select Current Location and Destination on the Dashboard."
+                               styleClass="algo-route-summary"
+                               wrapText="true" />
+                    </children>
+                </VBox>
+                <GridPane hgap="14.0" vgap="8.0" VBox.vgrow="ALWAYS">
+                    <columnConstraints>
+                        <ColumnConstraints percentWidth="25.0" hgrow="ALWAYS" />
+                        <ColumnConstraints percentWidth="25.0" hgrow="ALWAYS" />
+                        <ColumnConstraints percentWidth="25.0" hgrow="ALWAYS" />
+                        <ColumnConstraints percentWidth="25.0" hgrow="ALWAYS" />
+                    </columnConstraints>
+                    <rowConstraints>
+                        <RowConstraints vgrow="NEVER" />
+                        <RowConstraints vgrow="ALWAYS" />
+                    </rowConstraints>
+                    <children>
+                        <Label text="Dijkstra" styleClass="algo-column-title" GridPane.columnIndex="0" GridPane.rowIndex="0" />
+                        <TextArea fx:id="dijkstraOutput" editable="false" wrapText="true" styleClass="algo-output"
+                                  GridPane.columnIndex="0" GridPane.rowIndex="1" />
+
+                        <Label text="BFS" styleClass="algo-column-title" GridPane.columnIndex="1" GridPane.rowIndex="0" />
+                        <TextArea fx:id="bfsOutput" editable="false" wrapText="true" styleClass="algo-output"
+                                  GridPane.columnIndex="1" GridPane.rowIndex="1" />
+
+                        <Label text="DFS" styleClass="algo-column-title" GridPane.columnIndex="2" GridPane.rowIndex="0" />
+                        <TextArea fx:id="dfsOutput" editable="false" wrapText="true" styleClass="algo-output"
+                                  GridPane.columnIndex="2" GridPane.rowIndex="1" />
+
+                        <Label text="PrimMST" styleClass="algo-column-title" GridPane.columnIndex="3" GridPane.rowIndex="0" />
+                        <TextArea fx:id="primOutput" editable="false" wrapText="true" styleClass="algo-output"
+                                  GridPane.columnIndex="3" GridPane.rowIndex="1" />
+                    </children>
+                </GridPane>
+            </children>
+        </VBox>
+    </center>
+</BorderPane>

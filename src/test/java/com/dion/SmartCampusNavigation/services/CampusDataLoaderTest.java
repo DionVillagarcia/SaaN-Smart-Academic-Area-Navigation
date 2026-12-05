@@ -28,32 +28,38 @@ public class CampusDataLoaderTest {
         RouteServices routes = new RouteServices(loader);
 
         assertGraphRoute(routes, "P1", "ZONTA", Dijkstra.Mode.WALKING,
-                List.of("P1", "P2", "P3", "KIOSK", "ZONTA"), 69.0);
+                List.of("P1", "P2", "P3", "KIOSK", "ZONTA"), 50.0);
         assertGraphRoute(routes, "R1", "ZONTA", Dijkstra.Mode.VEHICLE,
-                List.of("R1", "R2", "R3", "R4", "P3", "KIOSK", "ZONTA"), 71.0);
+                List.of("R1", "R2", "R3", "R4", "R5", "ZONTA"), 58.0);
         assertGraphRoute(routes, "R1", "BLDG-BUS", Dijkstra.Mode.VEHICLE,
-                List.of("R1", "R2", "R3", "ENGR-G", "J2", "J3", "J4", "BLDG-BUS"),
-                109.0);
+                List.of("R1", "R2", "R3", "R4", "R5", "J1", "J2", "J3", "J4", "BLDG-BUS"),
+                93.0);
         assertGraphRoute(routes, "GYM", "CAN", Dijkstra.Mode.WALKING,
-                List.of("GYM", "J1", "J2", "ENGR-G", "R3", "R2", "R1", "P1", "GH", "CAN"),
-                86.0);
+                List.of("GYM", "J1", "R5", "ZONTA", "KIOSK", "P3", "P2", "P1", "GH", "CAN"),
+                104.0);
         assertGraphRoute(routes, "GYM", "CAN", Dijkstra.Mode.VEHICLE,
-                List.of("GYM", "J1", "J2", "ENGR-G", "R3", "R2", "R1", "P1", "GH", "CAN"),
-                86.0);
+                List.of("GYM", "R6", "R5", "R4", "R3", "P2", "P1", "GH", "CAN"),
+                98.0);
+        assertGraphRoute(routes, "MAIN-ENT", "BLDG-EDUC", Dijkstra.Mode.VEHICLE,
+                List.of("MAIN-ENT", "R1", "R2", "R3", "R4", "R5", "R6", "BLDG-B", "B1", "B2", "BLDG-EDUC"),
+                103.0);
+        assertGraphRoute(routes, "MAIN-ENT", "GYM", Dijkstra.Mode.WALKING,
+                List.of("MAIN-ENT", "P1", "P2", "P3", "KIOSK", "ZONTA", "R5", "J1", "GYM"),
+                99.0);
     }
 
     @Test
-    public void listsMissingDistancesAndSkipsThemInRouting() throws IOException, SQLException {
+    public void hasNoMissingDistancesAndCanteenUsesP2ToR3ShortcutToBusinessBuilding()
+            throws IOException, SQLException {
         Path databaseFile = temporaryFolder.newFile("missing-distances.db").toPath();
         CampusDataLoader loader = new CampusDataLoader("jdbc:sqlite:" + databaseFile);
         loader.initializeAndLoad();
         RouteServices routes = new RouteServices(loader);
 
-        assertEquals(
-                List.of("P2 - R3"),
-                routes.missingDistanceEdges());
-        assertTrue(routes.findBuildingRoute(
-                "MAIN-ENT", "ZONTA", Dijkstra.Mode.WALKING).isReachable());
+        assertTrue(routes.missingDistanceEdges().isEmpty());
+        assertGraphRoute(routes, "CAN", "BLDG-BUS", Dijkstra.Mode.WALKING,
+                List.of("CAN", "GH", "P1", "P2", "R3", "ENGR-G", "J2", "J3", "J4", "BLDG-BUS"),
+                111.0);
     }
 
     @Test
@@ -64,17 +70,20 @@ public class CampusDataLoaderTest {
         loader.initializeAndLoad();
         RouteServices routes = new RouteServices(loader);
 
-        Dijkstra.Path route = routes.findRoute(
+        Dijkstra.Path route = routes.findGraphRoute(
                 "MAIN-ENT", "BLDG-BUS", Dijkstra.Mode.VEHICLE);
-        Dijkstra.Path walkingRoute = routes.findRoute(
+        Dijkstra.Path walkingRoute = routes.findGraphRoute(
                 "MAIN-ENT", "BLDG-BUS", Dijkstra.Mode.WALKING);
 
         assertEquals(List.of(
-                "MAIN-ENT", "R1", "R2", "R3", "ENGR-G", "J2", "J3", "J4", "BLDG-BUS"),
+                "MAIN-ENT", "R1", "R2", "R3", "R4", "R5", "J1", "J2", "J3", "J4", "BLDG-BUS"),
                 route.nodeIds());
-        assertEquals(109.0, route.realDistanceMeters(), 0.0);
+        assertEquals(97.0, route.realDistanceMeters(), 0.0);
         assertTrue(walkingRoute.isReachable());
-        assertEquals(109.0, walkingRoute.realDistanceMeters(), 0.0);
+        assertEquals(List.of(
+                "MAIN-ENT", "P1", "P2", "R3", "ENGR-G", "J2", "J3", "J4", "BLDG-BUS"),
+                walkingRoute.nodeIds());
+        assertEquals(106.0, walkingRoute.realDistanceMeters(), 0.0);
     }
 
     @Test
@@ -89,7 +98,7 @@ public class CampusDataLoaderTest {
                 "MNT", "AQUA", Dijkstra.Mode.WALKING);
 
         assertEquals(List.of("MNT", "AQUA"), route.nodeIds());
-        assertEquals(5.0, route.realDistanceMeters(), 0.0);
+        assertEquals(16.0, route.realDistanceMeters(), 0.0);
     }
 
     @Test
@@ -100,7 +109,7 @@ public class CampusDataLoaderTest {
         loader.initializeAndLoad();
         RouteServices routes = new RouteServices(loader);
 
-        assertEquals(List.of("MAIN-ENT"), routes.findBuildingRoute(
+        assertEquals(List.of("MAIN-ENT"), routes.findGraphRoute(
                 "MAIN-ENT", "MAIN-ENT", Dijkstra.Mode.WALKING).nodeIds());
         assertFalse(routes.listNodes().stream()
                 .filter(node -> node.nodeId().equals("GYM"))
@@ -108,7 +117,7 @@ public class CampusDataLoaderTest {
                 .orElseThrow()
                 .passThrough());
         assertGraphRoute(routes, "J1", "J3", Dijkstra.Mode.VEHICLE,
-                List.of("J1", "J2", "J3"), 40.0);
+                List.of("J1", "J2", "J3"), 25.0);
     }
 
     @Test
