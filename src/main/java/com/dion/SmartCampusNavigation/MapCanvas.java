@@ -326,7 +326,7 @@ public class MapCanvas extends Canvas {
     }
 
     private void drawNodes(GraphicsContext gc) {
-        gc.setFont(Font.font("System", 12));
+        gc.setFont(Font.font("Verdana", 12));
         gc.setTextAlign(TextAlignment.CENTER);
         boolean showLabels = scale >= 0.6; // hide labels when zoomed far out to avoid clutter
         for (MapNode n : nodes) {

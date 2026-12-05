@@ -1,3 +1,12 @@
+.root {
+    -fx-font-family: "Verdana";
+}
+
+.algo-screen,
+.algo-screen * {
+    -fx-font-family: "System";
+}
+
 .parent{
     -fx-background-color: white;
     -fx-background-color: #3d8bff80;   

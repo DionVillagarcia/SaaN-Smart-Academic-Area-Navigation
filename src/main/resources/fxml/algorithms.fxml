@@ -9,7 +9,7 @@
 <?import javafx.scene.layout.RowConstraints?>
 <?import javafx.scene.layout.VBox?>
 
-<BorderPane prefHeight="768.0" prefWidth="1366.0"
+<BorderPane prefHeight="768.0" prefWidth="1366.0" styleClass="algo-screen"
             xmlns="http://javafx.com/javafx/21"
             xmlns:fx="http://javafx.com/fxml/1"
             fx:controller="com.dion.SmartCampusNavigation.controller.AlgorithmController">

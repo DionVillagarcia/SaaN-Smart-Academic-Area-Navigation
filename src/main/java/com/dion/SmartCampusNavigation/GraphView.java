@@ -324,7 +324,7 @@ public class GraphView extends Pane {
 
             if (r.distance() > 0) {
                 Text w = new Text(trim(r.distance()));
-                w.setFont(Font.font("System", FontWeight.BOLD, 10));
+                w.setFont(Font.font("Verdana", FontWeight.BOLD, 10));
                 w.setFill(WEIGHT);
                 w.setStroke(BACKGROUND);
                 w.setStrokeWidth(3);
@@ -412,7 +412,7 @@ public class GraphView extends Pane {
                 inside = "";
                 fontSize = 8;
                 Text code = new Text(n.label);          // the room code sits under its little circle
-                code.setFont(Font.font("System", 8));
+                code.setFont(Font.font("Verdana", 8));
                 code.setFill(TEXT);
                 code.setX(n.x - code.getLayoutBounds().getWidth() / 2);
                 code.setY(n.y + R_ROOM + 9);
@@ -426,7 +426,7 @@ public class GraphView extends Pane {
         }
         if (!inside.isEmpty()) {
             Text t = new Text(inside);
-            t.setFont(Font.font("System", FontWeight.BOLD, fontSize));
+            t.setFont(Font.font("Verdana", FontWeight.BOLD, fontSize));
             t.setFill(TEXT);
             t.setX(n.x - t.getLayoutBounds().getWidth() / 2);
             t.setY(n.y + fontSize * 0.35);
@@ -436,7 +436,7 @@ public class GraphView extends Pane {
 
         if (n.kind == Kind.BUILDING) {
             Text name = new Text(n.name);
-            name.setFont(Font.font("System", 11));
+            name.setFont(Font.font("Verdana", 11));
             name.setFill(TEXT);
             name.setX(n.x - name.getLayoutBounds().getWidth() / 2);
             name.setY(n.y + R_BUILDING + 13);
