@@ -55,7 +55,8 @@ public class AlgorithmController {
         try {
             dataLoader.initializeAndLoad();
             Graph graph = routeServices.loadGraph();
-            routeSummaryLabel.setText("Mode: " + modeLabel);
+            routeSummaryLabel.setText(
+                    startName + " → " + destName + "   |   Mode: " + modeLabel);
 
             dijkstraOutput.setText(formatDijkstra(graph, startId, destId, mode));
             bfsOutput.setText(formatBfs(graph, startId, destId));
@@ -72,9 +73,7 @@ public class AlgorithmController {
     }
 
     private static String formatDijkstra(Graph graph, String startId, String destId, Dijkstra.Mode mode) {
-        String modeLabel = mode == Dijkstra.Mode.VEHICLE ? "Vehicle" : "Walking";
         StringBuilder out = new StringBuilder();
-        out.append("Mode: ").append(modeLabel).append("\n\n");
 
         Dijkstra.Path route = new Dijkstra().findShortestPath(
                 graph, startId, destId, mode);
