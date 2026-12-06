@@ -383,12 +383,6 @@ public class PrimMST {
 
         try {
 
-            System.out.println();
-            System.out.println("========================================");
-            System.out.println("     SMART CAMPUS NAVIGATION SYSTEM");
-            System.out.println("       PRIM'S MST NAVIGATION");
-            System.out.println("========================================");
-
             // Load campus databases
             Map<String, String> nodes = loadNodes(nodesFile);
 
@@ -400,10 +394,6 @@ public class PrimMST {
             System.out.println();
             System.out.println("Campus nodes loaded: " + nodes.size());
             System.out.println("Campus pathways loaded: " + edges.size());
-
-            // Ask for current location
-            System.out.println();
-            System.out.print("Enter your current location: ");
 
             String startInput = scanner.nextLine();
 
@@ -452,22 +442,6 @@ public class PrimMST {
             // Calculate route distance
             double routeDistance = 0;
 
-            // Display navigation results
-            System.out.println();
-            System.out.println("========================================");
-            System.out.println("           NAVIGATION RESULTS");
-            System.out.println("========================================");
-
-            System.out.println(
-                "Current Location: "
-                + getDisplayName(startNode, nodes)
-            );
-
-            System.out.println(
-                "Destination: "
-                + getDisplayName(destinationNode, nodes)
-            );
-
             System.out.println();
             System.out.println("MST PATH / SELECTED EDGES");
             System.out.println("----------------------------------------");
@@ -507,8 +481,6 @@ public class PrimMST {
                 "Total MST Network Distance: "
                 + mst.totalWeight + " meters"
             );
-
-            System.out.println("========================================");
 
             System.out.println(
                 "Navigation calculated using Prim's MST."

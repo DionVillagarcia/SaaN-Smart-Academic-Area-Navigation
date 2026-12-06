@@ -160,12 +160,8 @@ public class DFS {
 
         Scanner scanner = new Scanner(System.in);
 
-        System.out.println("===== SMART CAMPUS NAVIGATION (DFS) =====");
-
-        System.out.print("Enter Current Location ID: ");
         String currentLocation = scanner.nextLine().trim().toUpperCase();
 
-        System.out.print("Enter Destination Building ID: ");
         String destination = scanner.nextLine().trim().toUpperCase();
 
         boolean found = campus.searchLocation(currentLocation, destination);
