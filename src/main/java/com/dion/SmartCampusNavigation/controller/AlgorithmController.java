@@ -55,12 +55,7 @@ public class AlgorithmController {
         try {
             dataLoader.initializeAndLoad();
             Graph graph = routeServices.loadGraph();
-            String resolvedStart = formatNode(graph, startId, startName);
-            String resolvedDest = formatNode(graph, destId, destName);
-            routeSummaryLabel.setText(
-                    "Current Location: " + resolvedStart
-                            + "   |   Destination: " + resolvedDest
-                            + "   |   Mode: " + modeLabel);
+            routeSummaryLabel.setText("Mode: " + modeLabel);
 
             dijkstraOutput.setText(formatDijkstra(graph, startId, destId, mode));
             bfsOutput.setText(formatBfs(graph, startId, destId));
@@ -79,9 +74,6 @@ public class AlgorithmController {
     private static String formatDijkstra(Graph graph, String startId, String destId, Dijkstra.Mode mode) {
         String modeLabel = mode == Dijkstra.Mode.VEHICLE ? "Vehicle" : "Walking";
         StringBuilder out = new StringBuilder();
-        out.append("===== DIJKSTRA'S ALGORITHM =====\n");
-        out.append("Current Location: ").append(formatNode(graph, startId, null)).append('\n');
-        out.append("Destination: ").append(formatNode(graph, destId, null)).append('\n');
         out.append("Mode: ").append(modeLabel).append("\n\n");
 
         Dijkstra.Path route = new Dijkstra().findShortestPath(
@@ -102,10 +94,6 @@ public class AlgorithmController {
 
     private static String formatBfs(Graph graph, String startId, String destId) {
         StringBuilder out = new StringBuilder();
-        out.append("===== BREADTH-FIRST SEARCH (BFS) =====\n");
-        out.append("Current Location: ").append(formatNode(graph, startId, null)).append('\n');
-        out.append("Destination: ").append(formatNode(graph, destId, null)).append("\n\n");
-
         List<String> path = BFS.findShortestPath(graph, startId, destId);
         if (path.isEmpty()) {
             out.append("No route found.");
@@ -123,9 +111,6 @@ public class AlgorithmController {
     private static String formatDfs(Graph graph, String startId, String destId) {
         StringBuilder out = new StringBuilder();
         out.append("===== DEPTH-FIRST SEARCH (DFS) =====\n");
-        out.append("Current Location: ").append(formatNode(graph, startId, null)).append('\n');
-        out.append("Destination: ").append(formatNode(graph, destId, null)).append("\n\n");
-
         List<String> path = DFS.findPath(graph, startId, destId);
         if (path.isEmpty()) {
             out.append("No route found.");
@@ -143,9 +128,6 @@ public class AlgorithmController {
     private static String formatPrimMst(Graph graph, String startId, String destId) {
         StringBuilder out = new StringBuilder();
         out.append("===== PRIM'S MST NAVIGATION =====\n");
-        out.append("Current Location: ").append(formatNode(graph, startId, null)).append('\n');
-        out.append("Destination: ").append(formatNode(graph, destId, null)).append("\n\n");
-
         try {
             PrimMST.RouteResult result = PrimMST.findRoute(graph, startId, destId);
             if (result.path().isEmpty()) {
