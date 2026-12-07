@@ -97,4 +97,23 @@ public class RouteAlgorithmsTest {
         assertNull(RouteSelectionState.getDestinationNodeId());
         assertEquals(Dijkstra.Mode.WALKING, RouteSelectionState.getMode());
     }
+
+    @Test
+    public void greedyFastestPathIgnoresModeMultipliers() {
+        Graph graph = new Graph();
+        graph.addNode("A", "Start", false);
+        graph.addNode("B", "Road Waypoint", true);
+        graph.addNode("C", "Pathway Waypoint", true);
+        graph.addNode("D", "End", false);
+
+        graph.addDirectedEdge(new Edge("A", "B", 5.0, Edge.RoadType.ROAD));
+        graph.addDirectedEdge(new Edge("B", "D", 5.0, Edge.RoadType.ROAD));
+        graph.addDirectedEdge(new Edge("A", "C", 8.0, Edge.RoadType.PATHWAY));
+        graph.addDirectedEdge(new Edge("C", "D", 8.0, Edge.RoadType.PATHWAY));
+
+        Greedy.Path fast = Greedy.findFastestPath(graph, "A", "D");
+        assertTrue(fast.isReachable());
+        assertEquals(List.of("A", "B", "D"), fast.nodeIds());
+        assertEquals(10.0, fast.realDistanceMeters(), 0.001);
+    }
 }

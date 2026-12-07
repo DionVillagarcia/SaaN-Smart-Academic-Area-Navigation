@@ -7,8 +7,8 @@
 <?import javafx.scene.layout.BorderPane?>
 <?import javafx.scene.layout.StackPane?>
 <?import javafx.scene.layout.VBox?>
-<?import javafx.scene.text.Font?>
 <?import javafx.scene.text.Text?>
+<?import javafx.scene.text.Font?>
 
 <BorderPane maxHeight="-Infinity" maxWidth="-Infinity" minHeight="-Infinity" minWidth="-Infinity" prefHeight="768.0" prefWidth="1366.0" xmlns="http://javafx.com/javafx/26" xmlns:fx="http://javafx.com/fxml/1" fx:controller="com.dion.SmartCampusNavigation.controller.HomeController">
    <center>
@@ -18,22 +18,22 @@
                <children>
                   <Text strokeType="OUTSIDE" strokeWidth="0.0" text="SaaN">
                      <font>
-                        <Font name="System Bold" size="96.0" />
+                        <Font name="Verdana" size="96.0" />
                      </font>
                   </Text>
                   <Text strokeType="OUTSIDE" strokeWidth="0.0" text="Smart Academic Area Navigation">
                      <font>
-                        <Font name="System Bold" size="36.0" />
+                        <Font name="Verdana Bold" size="36.0" />
                      </font>
                   </Text>
                   <Text layoutX="10.0" layoutY="190.0" strokeType="OUTSIDE" strokeWidth="0.0" text="Developed by:">
                      <font>
-                        <Font name="System Bold" size="36.0" />
+                        <Font name="Verdana Bold" size="36.0" />
                      </font>
                   </Text>
                   <Text layoutX="10.0" layoutY="225.0" strokeType="OUTSIDE" strokeWidth="0.0" text="Something²">
                      <font>
-                        <Font name="Corbel Light" size="36.0" />
+                        <Font name="Verdana" size="36.0" />
                      </font>
                   </Text>
                   <VBox alignment="CENTER" maxWidth="-Infinity" minWidth="50.0" prefHeight="102.0" prefWidth="389.0" spacing="15.0">
@@ -43,12 +43,12 @@
                      <children>
                         <Button mnemonicParsing="false" onAction="#onNavigate" prefWidth="200.0" text="Navigate">
                            <font>
-                              <Font size="24.0" />
+                              <Font name="Verdana" size="24.0" />
                            </font>
                         </Button>
-                        <Button layoutX="284.0" layoutY="35.0" mnemonicParsing="false" prefHeight="51.0" prefWidth="200.0" text="About" onAction="#onAbout">
+                        <Button layoutX="284.0" layoutY="35.0" mnemonicParsing="false" onAction="#onAbout" prefHeight="51.0" prefWidth="200.0" text="About">
                            <font>
-                              <Font size="24.0" />
+                              <Font name="Verdana" size="24.0" />
                            </font>
                         </Button>
                      </children>

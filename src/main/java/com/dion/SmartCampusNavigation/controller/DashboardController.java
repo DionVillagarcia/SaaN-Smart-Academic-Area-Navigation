@@ -462,6 +462,15 @@ public class DashboardController {
 
     @FXML
     private void onFindRoute() {
+        findAndDisplayRoute(false);
+    }
+
+    @FXML
+    private void onFindFastRoute() {
+        findAndDisplayRoute(true);
+    }
+
+    private void findAndDisplayRoute(boolean greedyFast) {
         updateInputSuggestion(currentLocation, currentLocationError);
         updateInputSuggestion(destination, destinationError);
         Building start = resolveBuildingInput(currentLocation);
@@ -489,19 +498,37 @@ public class DashboardController {
                 routeResult.setText("SQLite connection check failed.");
                 return;
             }
-            // The database graph is the routing source of truth. IDs selected
-            // from the map can therefore be junctions as well as buildings.
-            Dijkstra.Mode mode = selectedMode();
-            RouteSelectionState.setMode(mode);
-            Dijkstra.Path route = routeServices.findGraphRoute(
-                    startId, endId, mode);
-            if (!route.isReachable()) {
-                map.setRoute(List.of());
-                routeResult.setText("No route found between those buildings.");
-                return;
+            List<String> routeNodeIds;
+            double distanceMeters;
+            String modeLabel;
+            if (greedyFast) {
+                Greedy.Path fast = routeServices.findFastRoute(startId, endId);
+                if (!fast.isReachable()) {
+                    map.setRoute(List.of());
+                    routeResult.setText("No fast route found between those buildings.");
+                    return;
+                }
+                routeNodeIds = fast.nodeIds();
+                distanceMeters = fast.realDistanceMeters();
+                modeLabel = "Fast (greedy, ignores walking/vehicle)";
+            } else {
+                // The database graph is the routing source of truth. IDs selected
+                // from the map can therefore be junctions as well as buildings.
+                Dijkstra.Mode mode = selectedMode();
+                RouteSelectionState.setMode(mode);
+                Dijkstra.Path route = routeServices.findGraphRoute(startId, endId, mode);
+                if (!route.isReachable()) {
+                    map.setRoute(List.of());
+                    routeResult.setText("No route found between those buildings.");
+                    return;
+                }
+                routeNodeIds = route.nodeIds();
+                distanceMeters = route.realDistanceMeters();
+                modeLabel = mode == Dijkstra.Mode.VEHICLE ? "Vehicle" : "Walking";
             }
+
             List<MapNode> mapRoute = new ArrayList<>();
-            for (String nodeId : route.nodeIds()) {
+            for (String nodeId : routeNodeIds) {
                 MapNode node = mapNodes.get(nodeId);
                 if (node == null) {
                     map.setRoute(List.of());
@@ -511,17 +538,15 @@ public class DashboardController {
                 mapRoute.add(node);
             }
             map.setRoute(mapRoute);
-            String pathText = route.nodeIds().stream()
+            String pathText = routeNodeIds.stream()
                     .map(nodeId -> buildingNames.getOrDefault(nodeId, nodeId))
                     .collect(Collectors.joining(" -> "));
             String startName = buildingNames.getOrDefault(startId, startId);
             String destinationName = buildingNames.getOrDefault(endId, endId);
-            String modeLabel = mode == Dijkstra.Mode.VEHICLE ? "Vehicle" : "Walking";
             routeResult.setText("From: " + startName + "\n"
                     + "To: " + destinationName + "\n"
                     + "Mode: " + modeLabel + "\n"
-                    + "Distance: " + String.format(java.util.Locale.ROOT, "%.1f m",
-                    route.realDistanceMeters()) + "\n"
+                    + "Distance: " + String.format(Locale.ROOT, "%.1f m", distanceMeters) + "\n"
                     + "Route: " + pathText);
         } catch (SQLException exception) {
             map.setRoute(List.of());
@@ -529,74 +554,6 @@ public class DashboardController {
         } catch (RuntimeException exception) {
             map.setRoute(List.of());
             routeResult.setText("Unable to find route: " + rootMessage(exception));
-        }
-    }
-
-    @FXML
-    private void onFindFastRoute() {
-        updateInputSuggestion(currentLocation, currentLocationError);
-        updateInputSuggestion(destination, destinationError);
-        Building start = resolveBuildingInput(currentLocation);
-        Building end = resolveBuildingInput(destination);
-        String startId = start != null ? start.buildingId() : selectedStartId;
-        String endId = end != null ? end.buildingId() : selectedDestinationId;
-        RouteSelectionState.setRoute(
-                startId,
-                startId == null ? null : buildingNames.getOrDefault(startId, startId),
-                endId,
-                endId == null ? null : buildingNames.getOrDefault(endId, endId));
-        if (startId == null || endId == null) {
-            routeResult.setText("Select both a current building and a destination.");
-            return;
-        }
-        if (map == null) {
-            routeResult.setText("Map is still loading. Please try again in a moment.");
-            return;
-        }
-        map.setStartNode(mapNodes.get(startId));
-        map.setEndNode(mapNodes.get(endId));
-        try {
-            if (!routeServices.testConnection()) {
-                map.setRoute(List.of());
-                routeResult.setText("SQLite connection check failed.");
-                return;
-            }
-            // The greedy algorithm ignores walking/vehicle mode and uses raw
-            // real-world distance, so the result is the fastest path either way.
-            Greedy.Path route = routeServices.findFastRoute(startId, endId);
-            if (!route.isReachable()) {
-                map.setRoute(List.of());
-                routeResult.setText("No fast route found between those buildings.");
-                return;
-            }
-            List<MapNode> mapRoute = new ArrayList<>();
-            for (String nodeId : route.nodeIds()) {
-                MapNode node = mapNodes.get(nodeId);
-                if (node == null) {
-                    map.setRoute(List.of());
-                    routeResult.setText("Map data is missing route node: " + nodeId);
-                    return;
-                }
-                mapRoute.add(node);
-            }
-            map.setRoute(mapRoute);
-            String pathText = route.nodeIds().stream()
-                    .map(nodeId -> buildingNames.getOrDefault(nodeId, nodeId))
-                    .collect(Collectors.joining(" -> "));
-            String startName = buildingNames.getOrDefault(startId, startId);
-            String destinationName = buildingNames.getOrDefault(endId, endId);
-            routeResult.setText("From: " + startName + "\n"
-                    + "To: " + destinationName + "\n"
-                    + "Mode: Fast (greedy, ignores walking/vehicle)\n"
-                    + "Distance: " + String.format(java.util.Locale.ROOT, "%.1f m",
-                    route.realDistanceMeters()) + "\n"
-                    + "Route: " + pathText);
-        } catch (SQLException exception) {
-            map.setRoute(List.of());
-            routeResult.setText("Unable to find fast route: " + exception.getMessage());
-        } catch (RuntimeException exception) {
-            map.setRoute(List.of());
-            routeResult.setText("Unable to find fast route: " + rootMessage(exception));
         }
     }
 

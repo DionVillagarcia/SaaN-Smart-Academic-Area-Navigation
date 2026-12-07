@@ -48,8 +48,6 @@ public class BFS {
 
             Scanner scanner = new Scanner(System.in);
 
-            System.out.println("\n===== SMART CAMPUS NAVIGATION =====");
-
             System.out.print("Enter Current Building/Location: ");
             String currentInput =
                     scanner.nextLine().trim().toUpperCase();
