@@ -7,18 +7,14 @@
     -fx-font-family: "System";
 }
 
-.parent{
-    -fx-background-color: white;
-    -fx-background-color: #3d8bff80;   
-}
 .sidebar {
     -fx-background-color: white;
 }
 
 .nav-button {
-    -fx-backround-color: transparent;
-    -fx-text-fill: -app-text;
-    -fx-alignment: center-left;      
+    -fx-background-color: transparent;
+    -fx-text-fill: #263238;
+    -fx-alignment: center-left;
     -fx-background-radius: 4;
     -fx-focus-color: transparent;
     -fx-faint-focus-color: transparent;
@@ -32,14 +28,6 @@
 .nav-button:pressed {
     -fx-background-color: #2f76c7;
     -fx-text-fill: white;
-}
-.nav-button.active {
-    -fx-background-color: -app-primary;
-    -fx-text-fill: white;
-}
-
-.mapContainer {
-
 }
 
 .route-panel {
@@ -69,11 +57,6 @@
 .route-panel .field-label {
     -fx-font-weight: bold;
     -fx-padding: 4px 0 0 0;
-}
-
-.route-panel .suggestion-label {
-    -fx-text-fill: #c62828;
-    -fx-font-size: 12px;
 }
 
 .route-panel .route-combo {
@@ -141,19 +124,42 @@
 }
 
 .algo-container {
-    -fx-background-color: #f5f7fa;
+    -fx-background-color: #f4f7fb;
+}
+
+.algo-header-card {
+    -fx-background-color: #ffffff;
+    -fx-border-color: #d9e2ec;
+    -fx-border-width: 1px;
+    -fx-border-radius: 10px;
+    -fx-background-radius: 10px;
 }
 
 .algo-page-title {
-    -fx-font-size: 24px;
+    -fx-font-size: 22px;
     -fx-font-weight: bold;
-    -fx-text-fill: #1f2933;
+    -fx-text-fill: #102a43;
 }
 
 .algo-route-summary {
     -fx-font-size: 14px;
-    -fx-text-fill: #3e4c59;
+    -fx-text-fill: #486581;
     -fx-font-weight: bold;
+}
+
+.algo-card {
+    -fx-background-color: #ffffff;
+    -fx-border-color: #d9e2ec;
+    -fx-border-width: 1px;
+    -fx-border-radius: 10px;
+    -fx-background-radius: 10px;
+    -fx-effect: dropshadow(gaussian, rgba(16, 42, 67, 0.08), 8, 0.1, 0, 2);
+}
+
+.algo-card-header {
+    -fx-padding: 12px 14px 10px 14px;
+    -fx-border-color: transparent transparent #e6ecf2 transparent;
+    -fx-border-width: 1px;
 }
 
 .algo-column-title {
@@ -162,9 +168,96 @@
     -fx-text-fill: #102a43;
 }
 
-.algo-output {
-    -fx-font-family: "Monospaced";
+.algo-badge {
+    -fx-font-size: 11px;
+    -fx-font-weight: bold;
+    -fx-text-fill: #245d9e;
+    -fx-background-color: #e6f0fa;
+    -fx-padding: 3px 8px;
+    -fx-background-radius: 12px;
+}
+
+.algo-scroll {
+    -fx-background-color: transparent;
+    -fx-background: #ffffff;
+    -fx-border-color: transparent;
+}
+
+.algo-scroll > .viewport {
+    -fx-background-color: #ffffff;
+}
+
+.algo-card-body {
+    -fx-padding: 12px 14px 14px 14px;
+    -fx-background-color: #ffffff;
+}
+
+.algo-section-label {
     -fx-font-size: 12px;
-    -fx-control-inner-background: #ffffff;
-    -fx-text-fill: #1f2933;
+    -fx-font-weight: bold;
+    -fx-text-fill: #486581;
+}
+
+.algo-route-box {
+    -fx-background-color: #f0f6fc;
+    -fx-border-color: #c5d7e8;
+    -fx-border-width: 1px;
+    -fx-border-radius: 8px;
+    -fx-background-radius: 8px;
+    -fx-padding: 10px 12px;
+}
+
+.algo-route-text {
+    -fx-font-size: 13px;
+    -fx-text-fill: #102a43;
+    -fx-line-spacing: 3px;
+}
+
+.algo-step-row {
+    -fx-background-color: #f8fafc;
+    -fx-border-color: #e6ecf2;
+    -fx-border-width: 1px;
+    -fx-border-radius: 6px;
+    -fx-background-radius: 6px;
+    -fx-padding: 6px 9px;
+}
+
+.algo-step-text {
+    -fx-font-size: 12.5px;
+    -fx-text-fill: #243b53;
+}
+
+.algo-distance-pill {
+    -fx-font-size: 11.5px;
+    -fx-font-weight: bold;
+    -fx-text-fill: #245d9e;
+    -fx-background-color: #e6f0fa;
+    -fx-padding: 2px 7px;
+    -fx-background-radius: 10px;
+}
+
+.algo-summary-box {
+    -fx-background-color: #f0f4f8;
+    -fx-border-color: #d9e2ec;
+    -fx-border-width: 1px;
+    -fx-border-radius: 8px;
+    -fx-background-radius: 8px;
+    -fx-padding: 10px 12px;
+}
+
+.algo-summary-label {
+    -fx-font-size: 12.5px;
+    -fx-text-fill: #486581;
+}
+
+.algo-summary-value {
+    -fx-font-size: 13px;
+    -fx-font-weight: bold;
+    -fx-text-fill: #102a43;
+}
+
+.algo-empty-text {
+    -fx-font-size: 13px;
+    -fx-text-fill: #627d98;
+    -fx-line-spacing: 3px;
 }

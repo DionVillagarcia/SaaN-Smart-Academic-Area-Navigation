@@ -2,10 +2,12 @@
 
 <?import javafx.geometry.Insets?>
 <?import javafx.scene.control.Label?>
-<?import javafx.scene.control.TextArea?>
+<?import javafx.scene.control.ScrollPane?>
 <?import javafx.scene.layout.BorderPane?>
 <?import javafx.scene.layout.ColumnConstraints?>
 <?import javafx.scene.layout.GridPane?>
+<?import javafx.scene.layout.HBox?>
+<?import javafx.scene.layout.Region?>
 <?import javafx.scene.layout.RowConstraints?>
 <?import javafx.scene.layout.VBox?>
 
@@ -17,12 +19,15 @@
         <fx:include source="sidebar.fxml" />
     </left>
     <center>
-        <VBox spacing="14.0" styleClass="algo-container">
+        <VBox spacing="16.0" styleClass="algo-container">
             <padding>
                 <Insets top="20.0" right="20.0" bottom="20.0" left="20.0" />
             </padding>
             <children>
-                <VBox spacing="4.0">
+                <VBox spacing="4.0" styleClass="algo-header-card">
+                    <padding>
+                        <Insets top="12.0" right="16.0" bottom="12.0" left="16.0" />
+                    </padding>
                     <children>
                         <Label text="Route Algorithms" styleClass="algo-page-title" />
                         <Label fx:id="routeSummaryLabel"
@@ -31,7 +36,7 @@
                                wrapText="true" />
                     </children>
                 </VBox>
-                <GridPane hgap="14.0" vgap="8.0" VBox.vgrow="ALWAYS">
+                <GridPane hgap="14.0" VBox.vgrow="ALWAYS">
                     <columnConstraints>
                         <ColumnConstraints percentWidth="25.0" hgrow="ALWAYS" />
                         <ColumnConstraints percentWidth="25.0" hgrow="ALWAYS" />
@@ -39,25 +44,76 @@
                         <ColumnConstraints percentWidth="25.0" hgrow="ALWAYS" />
                     </columnConstraints>
                     <rowConstraints>
-                        <RowConstraints vgrow="NEVER" />
                         <RowConstraints vgrow="ALWAYS" />
                     </rowConstraints>
                     <children>
-                        <Label text="Dijkstra" styleClass="algo-column-title" GridPane.columnIndex="0" GridPane.rowIndex="0" />
-                        <TextArea fx:id="dijkstraOutput" editable="false" wrapText="true" styleClass="algo-output"
-                                  GridPane.columnIndex="0" GridPane.rowIndex="1" />
+                        <VBox styleClass="algo-card" GridPane.columnIndex="0" GridPane.rowIndex="0">
+                            <children>
+                                <HBox alignment="CENTER_LEFT" spacing="8.0" styleClass="algo-card-header">
+                                    <children>
+                                        <Label text="Dijkstra" styleClass="algo-column-title" />
+                                        <Region HBox.hgrow="ALWAYS" />
+                                        <Label text="Weighted Shortest" styleClass="algo-badge" />
+                                    </children>
+                                </HBox>
+                                <ScrollPane fitToWidth="true" hbarPolicy="NEVER" styleClass="algo-scroll" VBox.vgrow="ALWAYS">
+                                    <content>
+                                        <VBox fx:id="dijkstraBody" spacing="12.0" styleClass="algo-card-body" />
+                                    </content>
+                                </ScrollPane>
+                            </children>
+                        </VBox>
 
-                        <Label text="BFS" styleClass="algo-column-title" GridPane.columnIndex="1" GridPane.rowIndex="0" />
-                        <TextArea fx:id="bfsOutput" editable="false" wrapText="true" styleClass="algo-output"
-                                  GridPane.columnIndex="1" GridPane.rowIndex="1" />
+                        <VBox styleClass="algo-card" GridPane.columnIndex="1" GridPane.rowIndex="0">
+                            <children>
+                                <HBox alignment="CENTER_LEFT" spacing="8.0" styleClass="algo-card-header">
+                                    <children>
+                                        <Label text="BFS" styleClass="algo-column-title" />
+                                        <Region HBox.hgrow="ALWAYS" />
+                                        <Label text="Fewest Stops" styleClass="algo-badge" />
+                                    </children>
+                                </HBox>
+                                <ScrollPane fitToWidth="true" hbarPolicy="NEVER" styleClass="algo-scroll" VBox.vgrow="ALWAYS">
+                                    <content>
+                                        <VBox fx:id="bfsBody" spacing="12.0" styleClass="algo-card-body" />
+                                    </content>
+                                </ScrollPane>
+                            </children>
+                        </VBox>
 
-                        <Label text="DFS" styleClass="algo-column-title" GridPane.columnIndex="2" GridPane.rowIndex="0" />
-                        <TextArea fx:id="dfsOutput" editable="false" wrapText="true" styleClass="algo-output"
-                                  GridPane.columnIndex="2" GridPane.rowIndex="1" />
+                        <VBox styleClass="algo-card" GridPane.columnIndex="2" GridPane.rowIndex="0">
+                            <children>
+                                <HBox alignment="CENTER_LEFT" spacing="8.0" styleClass="algo-card-header">
+                                    <children>
+                                        <Label text="DFS" styleClass="algo-column-title" />
+                                        <Region HBox.hgrow="ALWAYS" />
+                                        <Label text="Depth-First" styleClass="algo-badge" />
+                                    </children>
+                                </HBox>
+                                <ScrollPane fitToWidth="true" hbarPolicy="NEVER" styleClass="algo-scroll" VBox.vgrow="ALWAYS">
+                                    <content>
+                                        <VBox fx:id="dfsBody" spacing="12.0" styleClass="algo-card-body" />
+                                    </content>
+                                </ScrollPane>
+                            </children>
+                        </VBox>
 
-                        <Label text="PrimMST" styleClass="algo-column-title" GridPane.columnIndex="3" GridPane.rowIndex="0" />
-                        <TextArea fx:id="primOutput" editable="false" wrapText="true" styleClass="algo-output"
-                                  GridPane.columnIndex="3" GridPane.rowIndex="1" />
+                        <VBox styleClass="algo-card" GridPane.columnIndex="3" GridPane.rowIndex="0">
+                            <children>
+                                <HBox alignment="CENTER_LEFT" spacing="8.0" styleClass="algo-card-header">
+                                    <children>
+                                        <Label text="PrimMST" styleClass="algo-column-title" />
+                                        <Region HBox.hgrow="ALWAYS" />
+                                        <Label text="Spanning Tree" styleClass="algo-badge" />
+                                    </children>
+                                </HBox>
+                                <ScrollPane fitToWidth="true" hbarPolicy="NEVER" styleClass="algo-scroll" VBox.vgrow="ALWAYS">
+                                    <content>
+                                        <VBox fx:id="primBody" spacing="12.0" styleClass="algo-card-body" />
+                                    </content>
+                                </ScrollPane>
+                            </children>
+                        </VBox>
                     </children>
                 </GridPane>
             </children>
