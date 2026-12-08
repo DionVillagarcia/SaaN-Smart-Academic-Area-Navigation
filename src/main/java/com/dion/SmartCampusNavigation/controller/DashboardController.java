@@ -9,6 +9,8 @@ import com.dion.SmartCampusNavigation.algorithms.Search;
 import com.dion.SmartCampusNavigation.data.CampusDataLoader;
 import com.dion.SmartCampusNavigation.model.Building;
 import com.dion.SmartCampusNavigation.model.CampusNode;
+import com.dion.SmartCampusNavigation.model.Location;
+import com.dion.SmartCampusNavigation.model.LocationDirectoryEntry;
 import com.dion.SmartCampusNavigation.services.RouteSelectionState;
 import com.dion.SmartCampusNavigation.services.RouteServices;
 import javafx.event.ActionEvent;
@@ -43,10 +45,18 @@ import java.util.function.Consumer;
 import java.util.stream.Collectors;
 
 public class DashboardController {
+    private record RouteOption(
+            String optionId,
+            String routeNodeId,
+            String label,
+            LocationDirectoryEntry location,
+            List<String> aliases) {
+    }
+
     @FXML private StackPane mapContainer;
     @FXML private Label connectionStatus;
-    @FXML private ComboBox<Building> currentLocation;
-    @FXML private ComboBox<Building> destination;
+    @FXML private ComboBox<RouteOption> currentLocation;
+    @FXML private ComboBox<RouteOption> destination;
     @FXML private Label currentLocationError;
     @FXML private Label destinationError;
     @FXML private ToggleButton walkingModeButton;
@@ -60,7 +70,7 @@ public class DashboardController {
     private RouteServices routeServices;
     private Map<String, MapNode> mapNodes = Map.of();
     private Map<String, String> buildingNames = Map.of();
-    private List<Building> availableBuildings = List.of();
+    private List<RouteOption> availableRouteOptions = List.of();
     // These IDs may refer to any database node, not only a building. This is
     // what lets a user select junctions directly on the map.
     private String selectedStartId;
@@ -98,6 +108,7 @@ public class DashboardController {
         routeServices = new RouteServices(dataLoader);
         List<Building> buildings = List.of();
         List<CampusNode> nodes = List.of();
+        List<LocationDirectoryEntry> locations = List.of();
         boolean connected = false;
 
         try {
@@ -106,6 +117,7 @@ public class DashboardController {
             if (connected) {
                 buildings = routeServices.listBuildings();
                 nodes = routeServices.listNodes();
+                locations = routeServices.listLocations();
             }
             connectionStatus.setText(connected
                     ? "Connected to SQLite; campus CSV data loaded."
@@ -115,41 +127,65 @@ public class DashboardController {
         }
         // The route graph is defined by nodes.csv, so expose every graph node
         // in both selectors instead of limiting the controls to building.csv.
-        List<Building> routeOptions = (mapLoader == null ? nodes.stream()
+        List<Building> graphOptions = (mapLoader == null ? nodes.stream()
                 .map(node -> new Building(node.nodeId(), node.nodeName()))
                 .toList()
                 : mapLoader.nodes.stream()
                 .map(node -> new Building(node.id(), node.name()))
                 .toList());
-        if (routeOptions.isEmpty()) {
-            routeOptions = nodes.stream()
+        if (graphOptions.isEmpty()) {
+            graphOptions = nodes.stream()
                 .map(node -> new Building(node.nodeId(), node.nodeName()))
                 .toList();
         }
-        if (routeOptions.isEmpty()) {
-            routeOptions = buildings;
+        if (graphOptions.isEmpty()) {
+            graphOptions = buildings;
         }
-        currentLocation.getItems().setAll(routeOptions);
-        destination.getItems().setAll(routeOptions);
-        availableBuildings = List.copyOf(routeOptions);
-        buildingNames = routeOptions.stream().collect(
+        buildingNames = graphOptions.stream().collect(
                 Collectors.toMap(Building::buildingId, Building::buildingName, (first, second) -> first));
-        currentLocation.setCellFactory(list -> createBuildingCell());
-        currentLocation.setButtonCell(createBuildingCell());
-        destination.setCellFactory(list -> createBuildingCell());
-        destination.setButtonCell(createBuildingCell());
-        configureSearchableDropdown(currentLocation, "Search current building...", currentLocationError);
-        configureSearchableDropdown(destination, "Search destination...", destinationError);
+        List<RouteOption> routeOptions = new ArrayList<>();
+        for (Building building : graphOptions) {
+            routeOptions.add(new RouteOption(
+                    building.buildingId(),
+                    building.buildingId(),
+                    building.buildingName(),
+                    null,
+                    List.of()));
+        }
+        for (LocationDirectoryEntry entry : locations) {
+            Location location = entry.location();
+            routeOptions.add(new RouteOption(
+                    location.locationId(),
+                    location.buildingId(),
+                    formatLocationOption(entry),
+                    entry,
+                    locationAliases(location)));
+        }
+        availableRouteOptions = List.copyOf(routeOptions);
+        currentLocation.getItems().setAll(availableRouteOptions);
+        destination.getItems().setAll(availableRouteOptions);
+        currentLocation.setCellFactory(list -> createRouteOptionCell());
+        currentLocation.setButtonCell(createRouteOptionCell());
+        destination.setCellFactory(list -> createRouteOptionCell());
+        destination.setButtonCell(createRouteOptionCell());
+        configureSearchableDropdown(
+                currentLocation, "Search current building or location...", currentLocationError);
+        configureSearchableDropdown(
+                destination, "Search destination building or location...", destinationError);
         currentLocation.valueProperty().addListener((observable, oldValue, newValue) -> {
-            selectedStartId = newValue == null ? null : newValue.buildingId();
+            selectedStartId = newValue == null ? null : newValue.routeNodeId();
             if (newValue != null) {
-                RouteSelectionState.setStart(newValue.buildingId(), newValue.buildingName());
+                RouteSelectionState.setStart(
+                        newValue.routeNodeId(),
+                        buildingNames.getOrDefault(newValue.routeNodeId(), newValue.routeNodeId()));
             }
         });
         destination.valueProperty().addListener((observable, oldValue, newValue) -> {
-            selectedDestinationId = newValue == null ? null : newValue.buildingId();
+            selectedDestinationId = newValue == null ? null : newValue.routeNodeId();
             if (newValue != null) {
-                RouteSelectionState.setDestination(newValue.buildingId(), newValue.buildingName());
+                RouteSelectionState.setDestination(
+                        newValue.routeNodeId(),
+                        buildingNames.getOrDefault(newValue.routeNodeId(), newValue.routeNodeId()));
             }
         });
         findRoute.setDisable(!connected);
@@ -157,7 +193,7 @@ public class DashboardController {
         configureTravelModeButtons(connected);
 
         Map<String, String> names = new HashMap<>(buildingNames);
-        routeOptions.forEach(building -> names.put(building.buildingId(), building.buildingName()));
+        graphOptions.forEach(building -> names.put(building.buildingId(), building.buildingName()));
         buildingNames = Map.copyOf(names);
         restorePreviousRouteSelection(connected);
     }
@@ -209,17 +245,17 @@ public class DashboardController {
     }
 
     private void configureSearchableDropdown(
-            ComboBox<Building> dropdown, String prompt, Label validationMessage) {
+            ComboBox<RouteOption> dropdown, String prompt, Label validationMessage) {
         boolean[] updatingEditor = {false};
         String[] lastEditorText = {""};
-        FilteredList<Building> filteredItems = new FilteredList<>(
-                FXCollections.observableArrayList(availableBuildings));
+        FilteredList<RouteOption> filteredItems = new FilteredList<>(
+                FXCollections.observableArrayList(availableRouteOptions));
         dropdown.setItems(filteredItems);
-        dropdown.setCellFactory(list -> createBuildingCell(building -> {
+        dropdown.setCellFactory(list -> createRouteOptionCell(option -> {
             updatingEditor[0] = true;
             try {
-                selectBuilding(dropdown, building);
-                lastEditorText[0] = building.buildingName();
+                selectRouteOption(dropdown, option);
+                lastEditorText[0] = option.label();
             } finally {
                 updatingEditor[0] = false;
             }
@@ -235,18 +271,20 @@ public class DashboardController {
         dropdown.getEditor().setEditable(true);
         dropdown.setConverter(new StringConverter<>() {
             @Override
-            public String toString(Building building) {
-                return building == null ? "" : building.buildingName();
+            public String toString(RouteOption option) {
+                return option == null ? "" : option.label();
             }
 
             @Override
-            public Building fromString(String text) {
+            public RouteOption fromString(String text) {
                 if (text == null || text.isBlank()) {
                     return null;
                 }
-                return availableBuildings.stream()
-                        .filter(building -> building.buildingId().equalsIgnoreCase(text.trim())
-                                || building.buildingName().equalsIgnoreCase(text.trim()))
+                return availableRouteOptions.stream()
+                        .filter(option -> option.optionId().equalsIgnoreCase(text.trim())
+                                || option.label().equalsIgnoreCase(text.trim())
+                                || option.aliases().stream()
+                                        .anyMatch(alias -> alias.equalsIgnoreCase(text.trim())))
                         .findFirst()
                         .orElse(null);
             }
@@ -261,8 +299,8 @@ public class DashboardController {
             }
             updatingEditor[0] = true;
             try {
-                lastEditorText[0] = newValue.buildingName();
-                dropdown.getEditor().setText(newValue.buildingName());
+                lastEditorText[0] = newValue.label();
+                dropdown.getEditor().setText(newValue.label());
             } finally {
                 updatingEditor[0] = false;
             }
@@ -275,9 +313,9 @@ public class DashboardController {
             }
             String query = newText == null ? "" : newText.trim().toLowerCase(Locale.ROOT);
             lastEditorText[0] = newText == null ? "" : newText;
-            Building selected = selectedBuilding(dropdown);
+            RouteOption selected = selectedRouteOption(dropdown);
             if (selected != null
-                    && !selected.buildingName().equalsIgnoreCase(query)) {
+                    && !selected.label().equalsIgnoreCase(query)) {
                 dropdown.setValue(null);
             }
             filterDropdownItems(filteredItems, query);
@@ -309,7 +347,7 @@ public class DashboardController {
         // Filter when the popup opens as well, so the arrow and keyboard
         // autocomplete always show the same matching node list.
         dropdown.setOnShowing(event -> filterDropdownItems(filteredItems,
-                dropdown.getValue() instanceof Building ? "" : dropdown.getEditor().getText()));
+                dropdown.getValue() instanceof RouteOption ? "" : dropdown.getEditor().getText()));
 
         // Pressing Enter chooses an exact match, or the only/first filtered
         // result, making keyboard search work as well as mouse selection.
@@ -326,26 +364,28 @@ public class DashboardController {
             updatingEditor[0] = true;
             try {
                 Object value = dropdown.getValue();
-                if (value instanceof Building building) {
-                    lastEditorText[0] = building.buildingName();
+                if (value instanceof RouteOption option) {
+                    lastEditorText[0] = option.label();
                 }
                 dropdown.getEditor().setText(lastEditorText[0]);
-                filteredItems.setPredicate(building -> true);
+                filteredItems.setPredicate(option -> true);
             } finally {
                 updatingEditor[0] = false;
             }
         });
     }
 
-    private void filterDropdownItems(FilteredList<Building> filteredItems, String text) {
+    private void filterDropdownItems(FilteredList<RouteOption> filteredItems, String text) {
         String query = text == null ? "" : text.trim().toLowerCase(Locale.ROOT);
-        filteredItems.setPredicate(building ->
+        filteredItems.setPredicate(option ->
                 query.isEmpty()
-                        || building.buildingName().toLowerCase(Locale.ROOT).startsWith(query)
-                        || building.buildingId().toLowerCase(Locale.ROOT).startsWith(query));
+                        || option.label().toLowerCase(Locale.ROOT).contains(query)
+                        || option.optionId().toLowerCase(Locale.ROOT).contains(query)
+                        || option.aliases().stream()
+                                .anyMatch(alias -> alias.toLowerCase(Locale.ROOT).contains(query)));
     }
 
-    private static void commitEditorSelection(ComboBox<Building> dropdown) {
+    private static void commitEditorSelection(ComboBox<RouteOption> dropdown) {
         if (dropdown.getValue() != null) {
             return;
         }
@@ -355,8 +395,9 @@ public class DashboardController {
             return;
         }
         dropdown.getItems().stream()
-                .filter(building -> building.buildingId().equalsIgnoreCase(query)
-                        || building.buildingName().equalsIgnoreCase(query))
+                .filter(option -> option.optionId().equalsIgnoreCase(query)
+                        || option.label().equalsIgnoreCase(query)
+                        || option.aliases().stream().anyMatch(alias -> alias.equalsIgnoreCase(query)))
                 .findFirst()
                 .ifPresent(dropdown::setValue);
     }
@@ -370,47 +411,46 @@ public class DashboardController {
     }
 
     private void onMapNodeClicked(MapNode node) {
-        Building selected = new Building(node.id(), buildingNames.getOrDefault(node.id(), node.name()));
+        RouteOption selected = findGraphOptionByNodeId(node.id());
+        String selectedName = buildingNames.getOrDefault(node.id(), node.name());
         if (selectedStartId == null || selectedDestinationId != null) {
-            if (currentLocation.getItems().stream()
-                    .anyMatch(building -> building.buildingId().equals(node.id()))) {
-                selectBuilding(currentLocation, selected);
+            if (selected != null) {
+                selectRouteOption(currentLocation, selected);
             } else {
                 currentLocation.setValue(null);
                 selectedStartId = node.id();
             }
-            clearBuilding(destination);
+            clearRouteOption(destination);
             selectedDestinationId = null;
-            RouteSelectionState.setStart(node.id(), selected.buildingName());
+            RouteSelectionState.setStart(node.id(), selectedName);
             RouteSelectionState.clearDestination();
             map.clearSelection();
             map.setStartNode(node);
-            routeResult.setText("Current location: " + selected.buildingName()
+            routeResult.setText("Current location: " + selectedName
                     + ". Select a destination.");
             return;
         }
 
-        if (destination.getItems().stream()
-                .anyMatch(building -> building.buildingId().equals(node.id()))) {
-            selectBuilding(destination, selected);
+        if (selected != null) {
+            selectRouteOption(destination, selected);
         } else {
             destination.setValue(null);
             selectedDestinationId = node.id();
         }
-        RouteSelectionState.setDestination(node.id(), selected.buildingName());
+        RouteSelectionState.setDestination(node.id(), selectedName);
         onFindRoute();
     }
 
     private void syncRouteSelectionState() {
-        Building start = resolveBuildingInput(currentLocation);
-        Building end = resolveBuildingInput(destination);
-        String startId = start != null ? start.buildingId() : selectedStartId;
-        String endId = end != null ? end.buildingId() : selectedDestinationId;
+        RouteOption start = resolveRouteOption(currentLocation);
+        RouteOption end = resolveRouteOption(destination);
+        String startId = start != null ? start.routeNodeId() : selectedStartId;
+        String endId = end != null ? end.routeNodeId() : selectedDestinationId;
         String startName = start != null
-                ? start.buildingName()
+                ? buildingNames.getOrDefault(start.routeNodeId(), start.routeNodeId())
                 : (startId == null ? null : buildingNames.getOrDefault(startId, startId));
         String endName = end != null
-                ? end.buildingName()
+                ? buildingNames.getOrDefault(end.routeNodeId(), end.routeNodeId())
                 : (endId == null ? null : buildingNames.getOrDefault(endId, endId));
         RouteSelectionState.setRoute(startId, startName, endId, endName);
         RouteSelectionState.setMode(selectedMode());
@@ -423,16 +463,16 @@ public class DashboardController {
         String savedStartId = RouteSelectionState.getStartNodeId();
         String savedDestId = RouteSelectionState.getDestinationNodeId();
         if (savedStartId != null) {
-            Building startBuilding = findOptionById(savedStartId);
-            if (startBuilding != null) {
-                selectBuilding(currentLocation, startBuilding);
+            RouteOption startOption = findGraphOptionByNodeId(savedStartId);
+            if (startOption != null) {
+                selectRouteOption(currentLocation, startOption);
             }
             selectedStartId = savedStartId;
         }
         if (savedDestId != null) {
-            Building destBuilding = findOptionById(savedDestId);
-            if (destBuilding != null) {
-                selectBuilding(destination, destBuilding);
+            RouteOption destinationOption = findGraphOptionByNodeId(savedDestId);
+            if (destinationOption != null) {
+                selectRouteOption(destination, destinationOption);
             }
             selectedDestinationId = savedDestId;
         }
@@ -441,20 +481,20 @@ public class DashboardController {
         }
     }
 
-    private Building findOptionById(String nodeId) {
-        return availableBuildings.stream()
-                .filter(building -> building.buildingId().equals(nodeId))
+    private RouteOption findGraphOptionByNodeId(String nodeId) {
+        return availableRouteOptions.stream()
+                .filter(option -> option.location() == null && option.routeNodeId().equals(nodeId))
                 .findFirst()
                 .orElse(null);
     }
 
-    private static void selectBuilding(ComboBox<Building> dropdown, Building building) {
-        dropdown.getSelectionModel().select(building);
-        dropdown.setValue(building);
-        dropdown.getEditor().setText(building.buildingName());
+    private static void selectRouteOption(ComboBox<RouteOption> dropdown, RouteOption option) {
+        dropdown.getSelectionModel().select(option);
+        dropdown.setValue(option);
+        dropdown.getEditor().setText(option.label());
     }
 
-    private static void clearBuilding(ComboBox<Building> dropdown) {
+    private static void clearRouteOption(ComboBox<RouteOption> dropdown) {
         dropdown.getSelectionModel().clearSelection();
         dropdown.setValue(null);
         dropdown.getEditor().clear();
@@ -473,17 +513,19 @@ public class DashboardController {
     private void findAndDisplayRoute(boolean greedyFast) {
         updateInputSuggestion(currentLocation, currentLocationError);
         updateInputSuggestion(destination, destinationError);
-        Building start = resolveBuildingInput(currentLocation);
-        Building end = resolveBuildingInput(destination);
-        String startId = start != null ? start.buildingId() : selectedStartId;
-        String endId = end != null ? end.buildingId() : selectedDestinationId;
+        RouteOption start = resolveRouteOption(currentLocation);
+        RouteOption end = resolveRouteOption(destination);
+        String startId = start != null ? start.routeNodeId() : selectedStartId;
+        String endId = end != null ? end.routeNodeId() : selectedDestinationId;
+        selectedStartId = startId;
+        selectedDestinationId = endId;
         RouteSelectionState.setRoute(
                 startId,
                 startId == null ? null : buildingNames.getOrDefault(startId, startId),
                 endId,
                 endId == null ? null : buildingNames.getOrDefault(endId, endId));
         if (startId == null || endId == null) {
-            routeResult.setText("Select both a current building and a destination.");
+            routeResult.setText("Select both a current location and a destination.");
             return;
         }
         if (map == null) {
@@ -505,7 +547,7 @@ public class DashboardController {
                 Greedy.Path fast = routeServices.findFastRoute(startId, endId);
                 if (!fast.isReachable()) {
                     map.setRoute(List.of());
-                    routeResult.setText("No fast route found between those buildings.");
+                    routeResult.setText("No fast route found between those locations.");
                     return;
                 }
                 routeNodeIds = fast.nodeIds();
@@ -519,7 +561,7 @@ public class DashboardController {
                 Dijkstra.Path route = routeServices.findGraphRoute(startId, endId, mode);
                 if (!route.isReachable()) {
                     map.setRoute(List.of());
-                    routeResult.setText("No route found between those buildings.");
+                    routeResult.setText("No route found between those locations.");
                     return;
                 }
                 routeNodeIds = route.nodeIds();
@@ -541,8 +583,12 @@ public class DashboardController {
             String pathText = routeNodeIds.stream()
                     .map(nodeId -> buildingNames.getOrDefault(nodeId, nodeId))
                     .collect(Collectors.joining(" -> "));
-            String startName = buildingNames.getOrDefault(startId, startId);
-            String destinationName = buildingNames.getOrDefault(endId, endId);
+            String startName = start == null
+                    ? buildingNames.getOrDefault(startId, startId)
+                    : start.label();
+            String destinationName = end == null
+                    ? buildingNames.getOrDefault(endId, endId)
+                    : end.label();
             routeResult.setText("From: " + startName + "\n"
                     + "To: " + destinationName + "\n"
                     + "Mode: " + modeLabel + "\n"
@@ -559,26 +605,19 @@ public class DashboardController {
 
     /**
      * Editable ComboBox values come from user text, so normalize the value
-     * before routing instead of assuming JavaFX always supplied a Building.
+     * before routing instead of assuming JavaFX always supplied a route option.
      */
-    private static Building selectedBuilding(ComboBox<Building> dropdown) {
+    private static RouteOption selectedRouteOption(ComboBox<RouteOption> dropdown) {
         Object value = dropdown.getValue();
-        if (value instanceof Building building) {
-            return building;
-        }
-        if (value instanceof String text && !text.isBlank()) {
-            return dropdown.getItems().stream()
-                    .filter(building -> building.buildingId().equalsIgnoreCase(text.trim())
-                            || building.buildingName().equalsIgnoreCase(text.trim()))
-                    .findFirst()
-                    .orElse(null);
+        if (value instanceof RouteOption option) {
+            return option;
         }
         return null;
     }
 
     /** Resolves both committed ComboBox values and text typed in the editor. */
-    private Building resolveBuildingInput(ComboBox<Building> dropdown) {
-        Building selected = selectedBuilding(dropdown);
+    private RouteOption resolveRouteOption(ComboBox<RouteOption> dropdown) {
+        RouteOption selected = selectedRouteOption(dropdown);
         if (selected != null) {
             return selected;
         }
@@ -588,16 +627,19 @@ public class DashboardController {
             return null;
         }
         String input = text.trim();
-        return availableBuildings.stream()
-                .filter(building -> building.buildingId().equalsIgnoreCase(input)
-                        || building.buildingName().equalsIgnoreCase(input))
+        return availableRouteOptions.stream()
+                .filter(option -> option.optionId().equalsIgnoreCase(input)
+                        || option.label().equalsIgnoreCase(input)
+                        || option.aliases().stream().anyMatch(alias -> alias.equalsIgnoreCase(input)))
                 .findFirst()
                 .orElse(null);
     }
 
-    private void updateInputSuggestion(ComboBox<Building> dropdown, Label validationMessage) {
+    private void updateInputSuggestion(ComboBox<RouteOption> dropdown, Label validationMessage) {
         String input = dropdown.getEditor().getText();
-        if (input == null || input.isBlank() || resolveBuildingInput(dropdown) != null) {
+        if (input == null || input.isBlank()
+                || resolveRouteOption(dropdown) != null
+                || availableRouteOptions.stream().anyMatch(option -> matchesSearch(option, input))) {
             validationMessage.setText("");
             validationMessage.setVisible(false);
             validationMessage.setManaged(false);
@@ -605,9 +647,10 @@ public class DashboardController {
         }
 
         List<String> candidates = new ArrayList<>();
-        for (Building building : availableBuildings) {
-            candidates.add(building.buildingName());
-            candidates.add(building.buildingId());
+        for (RouteOption option : availableRouteOptions) {
+            candidates.add(option.label());
+            candidates.add(option.optionId());
+            candidates.addAll(option.aliases());
         }
         String suggestion = Search.suggestLocation(input, candidates);
         validationMessage.setText(suggestion == null
@@ -617,11 +660,11 @@ public class DashboardController {
         validationMessage.setManaged(true);
     }
 
-    private static ListCell<Building> createBuildingCell() {
-        return createBuildingCell(null);
+    private static ListCell<RouteOption> createRouteOptionCell() {
+        return createRouteOptionCell(null);
     }
 
-    private static ListCell<Building> createBuildingCell(Consumer<Building> onClick) {
+    private static ListCell<RouteOption> createRouteOptionCell(Consumer<RouteOption> onClick) {
         return new ListCell<>() {
             {
                 if (onClick != null) {
@@ -635,12 +678,60 @@ public class DashboardController {
             }
 
             @Override
-            protected void updateItem(Building building, boolean empty) {
-                super.updateItem(building, empty);
-                String text = empty || building == null ? null : building.buildingName();
+            protected void updateItem(RouteOption option, boolean empty) {
+                super.updateItem(option, empty);
+                String text = empty || option == null ? null : option.label();
                 setText(text);
                 setTooltip(text == null ? null : new Tooltip(text));
             }
         };
+    }
+
+    private static String formatLocationOption(LocationDirectoryEntry entry) {
+        return entry.location().locationName() + " — " + entry.buildingName()
+                + formatLocationDetails(entry.location());
+    }
+
+    private static List<String> locationAliases(Location location) {
+        return location.locationName().toLowerCase(Locale.ROOT).contains("registrar")
+                ? List.of("Registration Office")
+                : List.of();
+    }
+
+    private static boolean matchesSearch(RouteOption option, String query) {
+        String normalized = query.trim().toLowerCase(Locale.ROOT);
+        return option.label().toLowerCase(Locale.ROOT).contains(normalized)
+                || option.optionId().toLowerCase(Locale.ROOT).contains(normalized)
+                || option.aliases().stream()
+                        .anyMatch(alias -> alias.toLowerCase(Locale.ROOT).contains(normalized));
+    }
+
+    private static String formatLocationDetails(Location location) {
+        List<String> details = new ArrayList<>();
+        if (location.floor() != null && !location.floor().isBlank()) {
+            details.add(formatFloor(location.floor()));
+        }
+        if (location.room() != null && !location.room().isBlank()) {
+            details.add("Room " + location.room());
+        }
+        return details.isEmpty() ? "" : " (" + String.join(", ", details) + ")";
+    }
+
+    private static String formatFloor(String floor) {
+        try {
+            int number = Integer.parseInt(floor);
+            int lastTwoDigits = number % 100;
+            String suffix = lastTwoDigits >= 11 && lastTwoDigits <= 13
+                    ? "th"
+                    : switch (number % 10) {
+                        case 1 -> "st";
+                        case 2 -> "nd";
+                        case 3 -> "rd";
+                        default -> "th";
+                    };
+            return number + suffix + " Floor";
+        } catch (NumberFormatException exception) {
+            return "Floor " + floor;
+        }
     }
 }
